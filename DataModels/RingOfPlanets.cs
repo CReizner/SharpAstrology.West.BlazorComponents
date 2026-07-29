@@ -10,67 +10,17 @@ internal class RingOfPlanets
     #region Constructor
 
     public RingOfPlanets() {}
-    public RingOfPlanets(IDictionary<Planets, PlanetPosition> objectPositions)
-    {
-        OrbitOfPlanetsElement before = null;
-        foreach (var p in objectPositions.OrderBy(x => x.Value.Longitude))
-        {
-            if (before is null)
-            {
-                before = new OrbitOfPlanetsElement()
-                {
-                    Object = p.Key,
-                    Degree = p.Value.Longitude
-                };
-                Planets.Add(before);
-                continue;
-            }
 
-            var obj = new OrbitOfPlanetsElement()
-            {
-                Object = p.Key,
-                Degree = p.Value.Longitude,
-                Before = before
-            };
-            before.Next = obj;
-            Planets.Add(obj);
-            before = obj;
-        }
-
-        var first = Planets.MinBy(x => x.Degree);
-        before.Next = first;
-        first.Before = before;
-    }
+    /// <summary>
+    /// The ring over all objects of the chart, ordered by longitude. A chart without
+    /// objects yields an empty ring and no error.
+    /// </summary>
     public RingOfPlanets(AstrologyChart chart)
     {
-        OrbitOfPlanetsElement before = null;
-        foreach (var p in chart.SupportedObjects.OrderBy(p=>chart.PositionOf(p).Longitude))
+        foreach (var planet in chart.SupportedObjects)
         {
-            if (before is null)
-            {
-                before = new OrbitOfPlanetsElement()
-                {
-                    Object = p,
-                    Degree = chart.PositionOf(p).Longitude
-                };
-                Planets.Add(before);
-                continue;
-            }
-
-            var obj = new OrbitOfPlanetsElement()
-            {
-                Object = p,
-                Degree = chart.PositionOf(p).Longitude,
-                Before = before
-            };
-            before.Next = obj;
-            Planets.Add(obj);
-            before = obj;
+            Add(planet, chart.PositionOf(planet).Longitude);
         }
-
-        var first = Planets.MinBy(x => x.Degree);
-        before.Next = first;
-        first.Before = before;
     }
 
     #endregion
@@ -92,7 +42,7 @@ internal class RingOfPlanets
         var before = Planets.Where(x => x.Degree <= element.Degree).MaxBy(x=>x.Degree);
         if (before is null) // Added element ist the smallest
         {
-            var smallest = Planets.MinBy(x => x.Degree);
+            var smallest = Planets.MinBy(x => x.Degree)!;
             var last = smallest.Before;
             element.Next = smallest;
             element.Before = last;
@@ -146,6 +96,6 @@ internal class OrbitOfPlanetsElement
 {
     public Planets Object { get; set; }
     public double Degree { get; set; }
-    public OrbitOfPlanetsElement Next { get; set; }
-    public OrbitOfPlanetsElement Before { get; set; }
+    public OrbitOfPlanetsElement Next { get; set; } = null!;
+    public OrbitOfPlanetsElement Before { get; set; } = null!;
 }

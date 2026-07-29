@@ -27,7 +27,8 @@
         stroke: var(--sharp-astrology-aspect-hover-color);
     }
 </style>
-<svg width="@Width" height="" viewBox="@_viewBox" stroke-width="0.01" stroke="@StrokeColor" class="sharp-astrology-chart">
+
+<svg width="@Width" viewBox="@_viewBox" stroke-width="0.01" stroke="@StrokeColor" class="sharp-astrology-chart">
 <!-- region Inner Wheel -->
 @switch (ShowOnInnerWheel)
 {
@@ -44,28 +45,28 @@
         </g>
         break;
     case WesternChartWheelOptions.Comparator:
-        if (_comparatorChart is not null)
+        if (ComparatorChart is not null)
         {
             const double radius = 0.95;
             foreach (var (planet, longitude) in _outerPlanetDisplayOther)
             {
                 var objectPosition = _getPoint(longitude, radius+-0.05);
-                var linePosition = _getPoint(_comparatorChart.PositionOf(planet).Longitude, 1);
+                var linePosition = _getPoint(ComparatorChart.PositionOf(planet).Longitude, 1);
                 <_planet Planet="planet" Color="green"
                          ImagePositionX="@objectPosition.x" ImagePositionY="@objectPosition.y"
-                         LinePositionX="@linePosition.x" LinePositionY="@linePosition.y" 
-                         ShowRetrograde="Chart.MotionOf(planet) == Motion.Retrograde"
+                         LinePositionX="@linePosition.x" LinePositionY="@linePosition.y"
+                         ShowRetrograde="ComparatorChart.MotionOf(planet) == Motion.Retrograde"
                          OnClickCallback="(obj)=>OnClickCallback.InvokeAsync(obj)" />
 
             }
             foreach (var (planet, longitude) in _innerPlanetDisplayOther)
             {
                 var objectPosition = _getPoint(longitude, radius+0.05);
-                var linePosition = _getPoint(_comparatorChart.PositionOf(planet).Longitude, 1);
+                var linePosition = _getPoint(ComparatorChart.PositionOf(planet).Longitude, 1);
                 <_planet Planet="planet" Color="green"
                          ImagePositionX="@objectPosition.x" ImagePositionY="@objectPosition.y"
-                         LinePositionX="@linePosition.x" LinePositionY="@linePosition.y" 
-                         ShowRetrograde="Chart.MotionOf(planet) == Motion.Retrograde"
+                         LinePositionX="@linePosition.x" LinePositionY="@linePosition.y"
+                         ShowRetrograde="ComparatorChart.MotionOf(planet) == Motion.Retrograde"
                          OnClickCallback="(obj)=>OnClickCallback.InvokeAsync(obj)" />
             }
         }
@@ -89,28 +90,28 @@
         </g>
         break;
     case WesternChartWheelOptions.Comparator:
-        if (_comparatorChart is not null)
+        if (ComparatorChart is not null)
         {
             const double radius = 1.15;
             foreach (var (planet, longitude) in _outerPlanetDisplayOther)
             {
                 var objectPosition = _getPoint(longitude, radius-0.05);
-                var linePosition = _getPoint(_comparatorChart.PositionOf(planet).Longitude, 1);
+                var linePosition = _getPoint(ComparatorChart.PositionOf(planet).Longitude, 1);
                 <_planet Planet="planet" Color="green"
                          ImagePositionX="@objectPosition.x" ImagePositionY="@objectPosition.y"
-                         LinePositionX="@linePosition.x" LinePositionY="@linePosition.y" 
-                         ShowRetrograde="Chart.MotionOf(planet) == Motion.Retrograde"
+                         LinePositionX="@linePosition.x" LinePositionY="@linePosition.y"
+                         ShowRetrograde="ComparatorChart.MotionOf(planet) == Motion.Retrograde"
                          OnClickCallback="(obj)=>OnClickCallback.InvokeAsync(obj)" />
 
             }
             foreach (var (planet, longitude) in _innerPlanetDisplayOther)
             {
                 var objectPosition = _getPoint(longitude, radius+0.05);
-                var linePosition = _getPoint(_comparatorChart.PositionOf(planet).Longitude, 1);
+                var linePosition = _getPoint(ComparatorChart.PositionOf(planet).Longitude, 1);
                 <_planet Planet="planet" Color="green"
                          ImagePositionX="@objectPosition.x" ImagePositionY="@objectPosition.y"
-                         LinePositionX="@linePosition.x" LinePositionY="@linePosition.y" 
-                         ShowRetrograde="Chart.MotionOf(planet) == Motion.Retrograde"
+                         LinePositionX="@linePosition.x" LinePositionY="@linePosition.y"
+                         ShowRetrograde="ComparatorChart.MotionOf(planet) == Motion.Retrograde"
                          OnClickCallback="(obj)=>OnClickCallback.InvokeAsync(obj)" />
             }
         }
@@ -280,11 +281,12 @@ else
 <!-- endregion -->
 
 <!-- region Aspects -->
-@if (ShowAspectsToOther 
+@if (ShowAspectsToOther
      && ComparatorChart is not null
+     && _aspectsToOther is not null
      && (ShowOnInnerWheel == WesternChartWheelOptions.Comparator || ShowOnOuterWheel == WesternChartWheelOptions.Comparator))
 {
-    foreach (var (obj1, dict) in _aspects)
+    foreach (var (obj1, dict) in _aspectsToOther)
     {
         foreach (var (obj2, aspect) in dict
                      .Where(x=>IncludeAspects.Contains(x.Value))   
@@ -329,84 +331,65 @@ else
 @code{
 
     private double _zero;
-    private string _viewBox;
-    bool _outer;
-    private Dictionary<Planets, double> _outerPlanetDisplay;
-    private Dictionary<Planets, double> _innerPlanetDisplay;
-    private Dictionary<Planets, double> _outerPlanetDisplayOther;
-    private Dictionary<Planets, double> _innerPlanetDisplayOther;
-    private Dictionary<Planets, Dictionary<Planets, Aspects>> _aspects;
+    private bool _outer;
+    private string _viewBox = "-1.2 -1.2 2.4 2.4";
+    private Dictionary<Planets, double> _outerPlanetDisplay = new();
+    private Dictionary<Planets, double> _innerPlanetDisplay = new();
+    private Dictionary<Planets, double> _outerPlanetDisplayOther = new();
+    private Dictionary<Planets, double> _innerPlanetDisplayOther = new();
+    private Dictionary<Planets, Dictionary<Planets, Aspects>> _aspects = new();
+    private Dictionary<Planets, Dictionary<Planets, Aspects>>? _aspectsToOther;
     private string StrokeColor { get; set; } = "black";
     
     private WesternAstrologyChartStyleOptions ChartStyleOptions { get; set; } = new();
 
     [Parameter] public string Width { get; set; } = "100%";
+
+    /// <summary>
+    /// Without effect. The root svg has never carried this value. Size the chart
+    /// over <see cref="Width"/> and the surrounding element.
+    /// </summary>
     [Parameter] public string Height { get; set; } = "100%";
     [Parameter] public IEnumerable<Aspects> IncludeAspects { get; set; } =
         [Aspects.Conjunction, Aspects.Opposition, Aspects.Sextile, Aspects.Square, Aspects.Trine];
     [Parameter] public EventCallback<Enum> OnClickCallback { get; set; }
 
-    private Dictionary<Aspects, Dictionary<Planets, int>> _orbits = OrbitBuilder.WithWesternDefaultOrbits().Build();
-    [Parameter] public Dictionary<Aspects, Dictionary<Planets, int>> Orbits
-    {
-        get => _orbits;
-        set
-        {
-            _orbits = value;
-            if (_chart is not null)
-            {
-                _aspects = _chart.CalculateAspects(value);
-            }
-        } 
-    } 
-    
-    private AstrologyChart _chart;
-    [EditorRequired][Parameter] public AstrologyChart Chart
-    {
-        get => _chart;
-        set
-        {
-            _chart = value;
-            _aspects = value.CalculateAspects(Orbits);
-            _zero = 180;
-            if (Chart.HousePositions is not null)
-            {
-                _zero += Chart.HousePositions.Cross[Cross.Asc];
-                Chart.HousePositions.HouseCusps[0] = Chart.HousePositions.Cross[Cross.Asc];
-            }
-            (_outerPlanetDisplay, _innerPlanetDisplay) = _calculateObjectsDisplayPosition(_chart);
-        }
-    }
+    [Parameter] public Dictionary<Aspects, Dictionary<Planets, int>> Orbits { get; set; }
+        = OrbitBuilder.WithWesternDefaultOrbits().Build();
 
-    private AstrologyChart? _comparatorChart;
-    [Parameter] public AstrologyChart? ComparatorChart
-    {
-        get => _comparatorChart;
-        set
-        {
-            _comparatorChart = value;
-            if(value is null) return;
-            (_outerPlanetDisplayOther, _innerPlanetDisplayOther) = _calculateObjectsDisplayPosition(_comparatorChart!);
-        } 
-    }
-    
+    [EditorRequired][Parameter] public AstrologyChart Chart { get; set; } = null!;
+
+    [Parameter] public AstrologyChart? ComparatorChart { get; set; }
+
     [Parameter] public WesternChartWheelOptions ShowOnInnerWheel { get; set; } = WesternChartWheelOptions.Signs;
-    
-    private WesternChartWheelOptions _showOnOuterWheel = WesternChartWheelOptions.None;
-    [Parameter] public WesternChartWheelOptions ShowOnOuterWheel
-    {
-        get => _showOnOuterWheel;
-        set
-        {
-            _showOnOuterWheel = value;
-            _outer = value != WesternChartWheelOptions.None;
-            _viewBox = _outer ? "-1.4 -1.4 2.8 2.8" : "-1.2 -1.2 2.4 2.4";
-        } 
-    }
+
+    [Parameter] public WesternChartWheelOptions ShowOnOuterWheel { get; set; } = WesternChartWheelOptions.None;
+
     [Parameter] public bool ShowAspectsToOther { get; set; }
-    
+
     protected override void OnParametersSet()
     {
+        // Blazor sets the parameters in an arbitrary order and calls this method
+        // afterwards. Everything derived belongs here and not in a setter.
+        if (Chart is null) throw new InvalidOperationException($"{nameof(Chart)} is required.");
+
+        _aspects = Chart.CalculateAspects(Orbits);
+        _aspectsToOther = ComparatorChart is null
+            ? null
+            : Chart.AspectsBetween(ComparatorChart, Orbits);
+
+        _zero = 180;
+        if (Chart.HousePositions is not null)
+        {
+            _zero += Chart.HousePositions.Cross[Cross.Asc];
+        }
+
+        (_outerPlanetDisplay, _innerPlanetDisplay) = _calculateObjectsDisplayPosition(Chart);
+        (_outerPlanetDisplayOther, _innerPlanetDisplayOther) = ComparatorChart is null
+            ? (new(), new())
+            : _calculateObjectsDisplayPosition(ComparatorChart);
+
+        _outer = ShowOnOuterWheel != WesternChartWheelOptions.None;
         _viewBox = _outer ? "-1.4 -1.4 2.8 2.8" : "-1.2 -1.2 2.4 2.4";
     }
 

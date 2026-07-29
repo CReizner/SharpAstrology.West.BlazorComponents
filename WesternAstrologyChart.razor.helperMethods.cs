@@ -1,5 +1,6 @@
 using System.Globalization;
 using SharpAstrology.Enums;
+using SharpAstrology.Exceptions;
 
 namespace SharpAstrology.BlazorComponents;
 
@@ -20,13 +21,10 @@ public partial class WesternAstrologyChart
         return $"{S(x)} {S(y)}";
     }
 
+
     private string _getOffset(int index)
     {
-        var offset = 0.0;
-        for (var i = 0; i < index; i++)
-        {
-            offset += Chart.HousePositions.HouseCusps[(Houses) (i + 1)] - Chart.HousePositions.HouseCusps[(Houses)i];
-        }
-        return (180 - offset).ToString(CultureInfo.InvariantCulture);
+        var houses = Chart.HousePositions ?? throw new HousesNotAvailableException();
+        return S(_zero - houses.HouseCusps[(Houses)index]);
     }
 }

@@ -10,7 +10,7 @@
     <PropertyGroup>
         <PackageId>SharpAstrology.West.BlazorComponents</PackageId>
         <PackageTags>Astrology</PackageTags>
-        <Version>0.1.0-preview.1</Version>
+        <Version>0.1.0</Version>
         <Authors>Christian Reizner</Authors>
         <IsPackable>true</IsPackable>
         <Description>
@@ -23,17 +23,36 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <None Include="README.md" Pack="true" PackagePath="$(PackageReadmeFile)" CopyToOutputDirectory="Always"/>
+        <None Include="README.md" Pack="true" PackagePath="$(PackageReadmeFile)"/>
     </ItemGroup>
-
 
     <ItemGroup>
         <SupportedPlatform Include="browser"/>
     </ItemGroup>
 
+    <PropertyGroup>
+        <SharpAstrologyWestVersion>[0.1.0,)</SharpAstrologyWestVersion>
+        <SharpAstrologySymbolsBlazorComponentsVersion>[0.1.0,)</SharpAstrologySymbolsBlazorComponentsVersion>
+    </PropertyGroup>
+
     <ItemGroup>
-        <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="8.0.4"/>
-        <PackageReference Include="SharpAstrology.West" Version="0.1.0-preview.4" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="[8.0.0,)"/>
+    </ItemGroup>
+
+    <ItemGroup Condition="Exists('..\SharpAstrology.West\SharpAstrology.West.csproj')">
+        <ProjectReference Include="..\SharpAstrology.West\SharpAstrology.West.csproj" />
+    </ItemGroup>
+
+    <ItemGroup Condition="!Exists('..\SharpAstrology.West\SharpAstrology.West.csproj')">
+        <PackageReference Include="SharpAstrology.West" Version="$(SharpAstrologyWestVersion)" />
+    </ItemGroup>
+
+    <ItemGroup Condition="Exists('..\SharpAstrology.Symbols.BlazorComponents\SharpAstrology.Symbols.BlazorComponents.csproj')">
+        <ProjectReference Include="..\SharpAstrology.Symbols.BlazorComponents\SharpAstrology.Symbols.BlazorComponents.csproj" />
+    </ItemGroup>
+
+    <ItemGroup Condition="!Exists('..\SharpAstrology.Symbols.BlazorComponents\SharpAstrology.Symbols.BlazorComponents.csproj')">
+        <PackageReference Include="SharpAstrology.Symbols.BlazorComponents" Version="$(SharpAstrologySymbolsBlazorComponentsVersion)" />
     </ItemGroup>
 
     <ItemGroup>

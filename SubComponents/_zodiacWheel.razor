@@ -32,32 +32,16 @@
     private readonly double cos = 0.86602540378;
     private readonly double sin = 0.5;
     
-    private double _relativeInnerRadius;
-    [EditorRequired][Parameter] public double RelativeInnerRadius
-    {
-        get => _relativeInnerRadius;
-        set
-        {
-            _relativeInnerRadius = value;
-            _inner = S(_relativeInnerRadius);
-            _adeptParameters();
-        } 
-    }
-    private string _inner;
+    [EditorRequired][Parameter] public double RelativeInnerRadius { get; set; }
+    [EditorRequired][Parameter] public double RelativeOuterRadius { get; set; }
 
-    private double _relativeOuterRadius;
-    [EditorRequired][Parameter] public double RelativeOuterRadius
-    {
-        get => _relativeOuterRadius;
-        set
-        {
-            _relativeOuterRadius = value;
-            _outer = S(_relativeOuterRadius);
-            _adeptParameters();
-        }
-    }
-    private string _outer;
-    
+    // Derived from the radii. Blazor sets the parameters in an arbitrary order,
+    // so this is calculated on read and not in a setter.
+    private string _inner => S(RelativeInnerRadius);
+    private string _outer => S(RelativeOuterRadius);
+    private double _signWidth => RelativeOuterRadius - RelativeInnerRadius - 0.06;
+    private string a => S(_signWidth / 2);
+
     [Parameter] public EventCallback<Zodiac> OnClickCallback { get; set; }
     [Parameter] public string HoverColor { get; set; } = "yellow";
     [Parameter] public Dictionary<Zodiac,string> SignColorMap { get; set; } = new()
@@ -75,14 +59,7 @@
         [Zodiac.Aquarius] = "darkgoldenrod",
         [Zodiac.Pisces] = "blue"
     };
-    
-    private double _signWidth;
-    private string a;
-    private void _adeptParameters()
-    {
-        _signWidth = RelativeOuterRadius - RelativeInnerRadius - 0.06;
-        a = S(_signWidth / 2);
-    }
+
     private string S(double value) => value.ToString(CultureInfo.InvariantCulture);
 
 }
