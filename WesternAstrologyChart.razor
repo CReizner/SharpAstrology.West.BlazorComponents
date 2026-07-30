@@ -33,14 +33,9 @@
 @switch (ShowOnInnerWheel)
 {
     case WesternChartWheelOptions.Signs:
-        <g transform=@($"rotate({S(_zero)})")>
-            <_zodiacWheel RelativeOuterRadius="1.05" RelativeInnerRadius="0.85" 
-                          OnClickCallback="(zodiac)=>OnClickCallback.InvokeAsync(zodiac)" />
-        </g>
-        break;
     case WesternChartWheelOptions.Constellations:
-        <g transform=@($"rotate({S(_zero-Chart.Ayanamsa)})")>
-            <_zodiacWheel RelativeOuterRadius="1.05" RelativeInnerRadius="0.85" 
+        <g data-ring="@ShowOnInnerWheel" transform=@($"rotate({S(_ringRotation(ShowOnInnerWheel))})")>
+            <_zodiacWheel RelativeOuterRadius="1.05" RelativeInnerRadius="0.85"
                           OnClickCallback="(zodiac)=>OnClickCallback.InvokeAsync(zodiac)" />
         </g>
         break;
@@ -78,14 +73,9 @@
 @switch (ShowOnOuterWheel)
 {
     case WesternChartWheelOptions.Signs:
-        <g transform=@($"rotate({S(_zero)})")>
-            <_zodiacWheel RelativeOuterRadius="1.25" RelativeInnerRadius="1.05" 
-                          OnClickCallback="(zodiac)=>OnClickCallback.InvokeAsync(zodiac)" />
-        </g>
-        break;
     case WesternChartWheelOptions.Constellations:
-        <g transform=@($"rotate({S(_zero-Chart.Ayanamsa)})")>
-            <_zodiacWheel RelativeOuterRadius="1.25" RelativeInnerRadius="1.05" 
+        <g data-ring="@ShowOnOuterWheel" transform=@($"rotate({S(_ringRotation(ShowOnOuterWheel))})")>
+            <_zodiacWheel RelativeOuterRadius="1.25" RelativeInnerRadius="1.05"
                           OnClickCallback="(zodiac)=>OnClickCallback.InvokeAsync(zodiac)" />
         </g>
         break;
@@ -120,10 +110,13 @@
 <!-- endregion -->
 
 <!-- region Degrees -->
+@{
+    var scale = _scaleRotation();
+}
 @for (var deg = 0; deg < 360; deg++)
 {
-    <line x1="0.85" y1="0" x2=@(deg % 10 == 0 ? "0.82" : "0.83") y2="0" 
-          stroke-width=@(deg % 10 == 0 ? "0.008" : "0.005") transform=@($"rotate({S(_zero - deg)})")/>
+    <line x1="0.85" y1="0" x2=@(deg % 10 == 0 ? "0.82" : "0.83") y2="0"
+          stroke-width=@(deg % 10 == 0 ? "0.008" : "0.005") transform=@($"rotate({S(scale - deg)})")/>
 }
 <!-- endregion -->
     
@@ -357,12 +350,28 @@ else
     [Parameter] public Dictionary<Aspects, Dictionary<Planets, int>> Orbits { get; set; }
         = OrbitBuilder.WithWesternDefaultOrbits().Build();
 
+    /// <summary>
+    /// The chart to be drawn. Its planets are drawn at their longitudes, whichever zodiac the
+    /// chart stands in.
+    /// </summary>
     [EditorRequired][Parameter] public AstrologyChart Chart { get; set; } = null!;
 
+    /// <summary>
+    /// An optional second chart, for transits or for a second person. It has to stand in the same
+    /// zodiac as <see cref="Chart"/>.
+    /// </summary>
     [Parameter] public AstrologyChart? ComparatorChart { get; set; }
 
+    /// <summary>
+    /// What the inner ring shows. Both zodiacs can be drawn for every chart. The ring is turned by
+    /// the ayanamsa when it is not the zodiac the chart stands in, so the planets stay where they
+    /// belong either way.
+    /// </summary>
     [Parameter] public WesternChartWheelOptions ShowOnInnerWheel { get; set; } = WesternChartWheelOptions.Signs;
 
+    /// <summary>
+    /// What the outer ring shows. See <see cref="ShowOnInnerWheel"/>.
+    /// </summary>
     [Parameter] public WesternChartWheelOptions ShowOnOuterWheel { get; set; } = WesternChartWheelOptions.None;
 
     [Parameter] public bool ShowAspectsToOther { get; set; }
@@ -372,6 +381,17 @@ else
         // Blazor sets the parameters in an arbitrary order and calls this method
         // afterwards. Everything derived belongs here and not in a setter.
         if (Chart is null) throw new InvalidOperationException($"{nameof(Chart)} is required.");
+
+        // Both sets of planets are drawn on one wheel and the aspects between them are angles
+        // between their longitudes. Two zodiacs would put them an ayanamsa apart and every aspect
+        // would be wrong by that amount.
+        if (ComparatorChart is not null && ComparatorChart.CalculationMode != Chart.CalculationMode)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(Chart)} was calculated as {Chart.CalculationMode} and "
+                + $"{nameof(ComparatorChart)} as {ComparatorChart.CalculationMode}. Both charts have "
+                + "to stand in the same zodiac, so build them with the same EphCalculationMode.");
+        }
 
         _aspects = Chart.CalculateAspects(Orbits);
         _aspectsToOther = ComparatorChart is null

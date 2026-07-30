@@ -10,7 +10,8 @@
     <PropertyGroup>
         <PackageId>SharpAstrology.West.BlazorComponents</PackageId>
         <PackageTags>Astrology</PackageTags>
-        <Version>0.1.0</Version>
+        <Version>0.2.0</Version>
+        <PackageReleaseNotes>0.2.0: The wheel reads the zodiac of the chart. A zodiac ring is turned by the ayanamsa only when it is not the zodiac the chart stands in, so a chart built with EphCalculationMode.Sidereal is drawn correctly. Before, the constellation ring of such a chart was two ayanamsas off. The degree scale follows the inner ring. A comparator chart in another zodiac than the chart is refused with an InvalidOperationException instead of being drawn an ayanamsa off. Needs SharpAstrology.Base 0.14.0 through SharpAstrology.West 0.2.0.</PackageReleaseNotes>
         <Authors>Christian Reizner</Authors>
         <IsPackable>true</IsPackable>
         <Description>
@@ -31,7 +32,7 @@
     </ItemGroup>
 
     <PropertyGroup>
-        <SharpAstrologyWestVersion>[0.1.0,)</SharpAstrologyWestVersion>
+        <SharpAstrologyWestVersion>[0.2.0,)</SharpAstrologyWestVersion>
         <SharpAstrologySymbolsBlazorComponentsVersion>[0.1.0,)</SharpAstrologySymbolsBlazorComponentsVersion>
     </PropertyGroup>
 

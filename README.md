@@ -126,6 +126,21 @@ builder.Services.AddSingleton<SwissEphemeridesService>();
 ```
 ![Chart with defined orbits](.github_assets/astrology_chart_orbits.png)
 
+## Which zodiac does the wheel use?
+Both, and the chart decides which one needs no turning. The planets are always drawn at the
+longitudes of the chart. `ShowOnInnerWheel` and `ShowOnOuterWheel` decide which zodiac a ring shows,
+and a ring that is not the zodiac of the chart is turned by the ayanamsa.
+
+```razor
+<WesternAstrologyChart Chart="chart"
+                       ShowOnInnerWheel="WesternChartWheelOptions.Signs"
+                       ShowOnOuterWheel="WesternChartWheelOptions.Constellations"/>
+```
+
+A comparator chart has to stand in the same zodiac as the chart. Both sets of planets are drawn on
+one wheel and the aspects between them are angles between their longitudes, so a mismatch would be
+wrong by an ayanamsa. The component checks this and throws.
+
 ## How can I display a chart with transits?
 ```razor
 @using SharpAstrology.DataModels
@@ -139,7 +154,7 @@ builder.Services.AddSingleton<SwissEphemeridesService>();
 <div style="display: flex; height: 850px; width: 850px; align-items: center; justify-content: center;">
     <WesternAstrologyChart Height="800" Width="800"
                            Chart="chart"
-                           ChartComparator="transits"
+                           ComparatorChart="transits"
                            ShowOnOuterWheel="WesternChartWheelOptions.Comparator"
                            IncludeAspects="[Aspects.Conjunction, Aspects.Opposition, Aspects.Sextile, Aspects.Square, Aspects.Trine, Aspects.Quincunx]"
                            OnClickCallback="(x)=>Console.WriteLine(x)"/>
@@ -173,7 +188,7 @@ builder.Services.AddSingleton<SwissEphemeridesService>();
 <div style="display: flex; width: 650px; align-items: center; justify-content: center">
          <WesternAstrologyChart Height="600" Width="600"
                                 Chart="chart"
-                                ChartComparator="chartComparator"
+                                ComparatorChart="chartComparator"
                                 ShowOnInnerWheel="WesternChartWheelOptions.Comparator"
                                 ShowOnOuterWheel="WesternChartWheelOptions.Signs"
                                 ShowAspectsToOther="true"/>

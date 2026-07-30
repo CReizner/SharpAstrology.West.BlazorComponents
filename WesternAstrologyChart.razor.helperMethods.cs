@@ -8,6 +8,20 @@ public partial class WesternAstrologyChart
 {
     private string S(double value) => value.ToString(CultureInfo.InvariantCulture);
 
+    private double _ringRotation(WesternChartWheelOptions ring)
+    {
+        var chartInConstellations = Chart.CalculationMode == EphCalculationMode.Sidereal;
+        var ringInConstellations = ring == WesternChartWheelOptions.Constellations;
+
+        if (chartInConstellations == ringInConstellations) return _zero;
+        return chartInConstellations ? _zero + Chart.Ayanamsa : _zero - Chart.Ayanamsa;
+    }
+
+    private double _scaleRotation()
+        => ShowOnInnerWheel is WesternChartWheelOptions.Signs or WesternChartWheelOptions.Constellations
+            ? _ringRotation(ShowOnInnerWheel)
+            : _zero;
+
     private (double x, double y) _getPoint(double angle, double d)
     {
         return (d * Math.Cos(Math.PI * (angle - _zero) / 180), -d * Math.Sin(Math.PI * (angle - _zero) / 180));
