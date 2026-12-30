@@ -1,12 +1,6 @@
 @using System.Globalization
 @using SharpAstrology.Enums
 
-<style>
-    .planet:hover {
-        stroke: var(--sharp-astrology-planet-hover-color);
-    }    
-</style>
-
 <g class="planet" data-planet="@Key" stroke="@Color" @onclick="()=>OnClickCallback.InvokeAsync(Planet)">
     <title>@Title</title>
     @* The strokes alone are too thin to point at. *@

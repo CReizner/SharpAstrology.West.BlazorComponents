@@ -12,6 +12,14 @@
     .sharp-astrology-chart .aspect:hover {
         stroke: var(--sharp-astrology-aspect-hover-color);
     }
+    @* The symbol inside brings a stroke of its own and the writing a fill, so the color of the
+       group alone does not reach them. *@
+    .sharp-astrology-chart .planet:hover, .sharp-astrology-chart .planet:hover svg {
+        stroke: var(--sharp-astrology-planet-hover-color);
+    }
+    .sharp-astrology-chart .planet:hover text {
+        fill: var(--sharp-astrology-planet-hover-color) !important;
+    }
     @* Pointing at a planet leaves only its own aspects. The browser does this alone, because a
        round trip to the server for every movement of the pointer would lag behind it. *@
     .sharp-astrology-chart .aspect {
