@@ -157,6 +157,31 @@ public abstract class WesternChartBase : ComponentBase
         _ => StyleOptions.ColorWaterSign
     };
 
+    /// <summary>
+    /// Draws an aspect as a slim ellipse. It narrows to a point at both planets, so aspects that meet
+    /// at one planet stay apart there.
+    /// </summary>
+    /// <param name="width">The ellipse covers as much area as a line of this width.</param>
+    private protected RenderFragment _drawAspect((double X, double Y) from, (double X, double Y) to, double width,
+        Planets first, Planets second, Aspects aspect) => builder =>
+    {
+        var (dx, dy) = (to.X - from.X, to.Y - from.Y);
+        var (x, y) = (S((from.X + to.X) / 2), S((from.Y + to.Y) / 2));
+        builder.OpenElement(0, "ellipse");
+        builder.AddAttribute(1, "cx", x);
+        builder.AddAttribute(2, "cy", y);
+        builder.AddAttribute(3, "rx", S(Math.Sqrt(dx * dx + dy * dy) / 2));
+        builder.AddAttribute(4, "ry", S(width * 2 / Math.PI));
+        builder.AddAttribute(5, "transform", $"rotate({S(Math.Atan2(dy, dx) * 180 / Math.PI)} {x} {y})");
+        builder.AddAttribute(6, "class", "aspect");
+        builder.AddAttribute(7, "data-planets", _aspectKeys(first, second));
+        builder.AddAttribute(8, "fill", _aspectColor(aspect));
+        builder.AddAttribute(9, "fill-opacity", "0.7");
+        builder.AddAttribute(10, "stroke", "none");
+        builder.AddAttribute(11, "onclick", EventCallback.Factory.Create(this, () => OnClickCallback.InvokeAsync(aspect)));
+        builder.CloseElement();
+    };
+
     /// <summary>Writes a text with its middle at a point of the drawing.</summary>
     private protected static RenderFragment _write((double X, double Y) point, double size, string text, string color = "black") => builder =>
     {

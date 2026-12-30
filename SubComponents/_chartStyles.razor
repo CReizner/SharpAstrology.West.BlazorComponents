@@ -9,7 +9,11 @@
         stroke: var(--sharp-astrology-house-hover-color);
         color: var(--sharp-astrology-house-hover-color);
     }
-    .sharp-astrology-chart .aspect:hover {
+    .sharp-astrology-chart ellipse.aspect:hover {
+        fill: var(--sharp-astrology-aspect-hover-color);
+    }
+    @* The conjunctions of the Huber wheel are arcs along the ring. *@
+    .sharp-astrology-chart path.aspect:hover {
         stroke: var(--sharp-astrology-aspect-hover-color);
     }
     @* The symbol inside brings a stroke of its own and the writing a fill, so the color of the

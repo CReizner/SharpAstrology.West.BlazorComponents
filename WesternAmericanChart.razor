@@ -90,8 +90,7 @@
     {
         var from = _point(_entries.First(e => e.Planet == first && !e.Outside).Angle, Centre);
         var to = _point(_entries.First(e => e.Planet == second && e.Outside == _other is not null).Angle, Centre);
-        <line x1="@S(from.X)" y1="@S(from.Y)" x2="@S(to.X)" y2="@S(to.Y)" class="aspect" data-planets="@_aspectKeys(first, second)" stroke-width="0.01" stroke-opacity="0.7"
-              stroke="@_aspectColor(aspect)" @onclick="() => OnClickCallback.InvokeAsync(aspect)" />
+        @_drawAspect(from, to, 0.01, first, second, aspect)
     }
     <!-- endregion -->
 

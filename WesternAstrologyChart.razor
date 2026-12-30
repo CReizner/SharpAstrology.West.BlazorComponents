@@ -206,10 +206,7 @@ else
 {
     var pos1 = _getPoint(Chart.PositionOf(first).Longitude, 0.57);
     var pos2 = _getPoint((_other ?? Chart).PositionOf(second).Longitude, 0.57);
-    <line x1="@S(pos1.x)" y1="@S(pos1.y)"
-          x2="@S(pos2.x)" y2="@S(pos2.y)" 
-          stroke="@_aspectColor(aspect)" stroke-width="0.013" stroke-opacity="0.7" class="aspect" data-planets="@_aspectKeys(first, second)"
-          @onclick="@(()=>OnClickCallback.InvokeAsync(aspect))"/>
+    @_drawAspect(pos1, pos2, 0.013, first, second, aspect)
 }
 <!-- endregion -->
 
