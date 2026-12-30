@@ -64,6 +64,21 @@ public abstract class WesternChartBase : ComponentBase
             : Chart.AspectsBetween(ComparatorChart, Orbits);
     }
 
+    /// <summary>The chart the shown aspects lead to, or null when they stay within <see cref="Chart"/>.</summary>
+    private protected virtual AstrologyChart? _other => ShowAspectsToOther ? ComparatorChart : null;
+
+    /// <summary>
+    /// The name a planet has in the markup, so that pointing at it finds its aspects. A planet of the
+    /// comparator chart only has one while the aspects to it are shown. Otherwise pointing at it
+    /// would dim lines that have nothing to do with it.
+    /// </summary>
+    private protected string? _planetKey(Planets planet, bool ofComparator)
+        => !ofComparator ? $"{planet}" : _other is null ? null : $"other-{planet}";
+
+    /// <summary>The names of the two planets an aspect connects. See <see cref="_planetKey"/>.</summary>
+    private protected string _aspectKeys(Planets first, Planets second)
+        => $"{_planetKey(first, false)} {_planetKey(second, _other is not null)}";
+
     /// <summary>
     /// The included aspects, each pair once. The second object belongs to the comparator chart when
     /// <paramref name="toOther"/> is set. The nodes are always opposite, so their aspect says nothing.

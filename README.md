@@ -148,7 +148,7 @@ to `WesternChartWheelOptions.Comparator`. The other types draw it in a ring of i
 In the house and in the sign they stand in. The ticks on the scale mark the exact degrees. A symbol
 moves away from its tick when it would otherwise cover another symbol or a house line. It leaves its
 sign, and in the last resort its house, only when there is no room for all symbols. Point at a planet
-to see its degree, sign and house.
+to see its degree, sign and house. Its own aspects stay visible meanwhile, and all others fade.
 
 ## Which zodiac does the wheel use?
 Both, and the chart decides which one needs no turning. The planets always follow the

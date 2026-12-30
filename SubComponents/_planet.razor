@@ -7,7 +7,7 @@
     }    
 </style>
 
-<g class="planet" stroke="@Color" @onclick="()=>OnClickCallback.InvokeAsync(Planet)">
+<g class="planet" data-planet="@Key" stroke="@Color" @onclick="()=>OnClickCallback.InvokeAsync(Planet)">
     <title>@Title</title>
     @* The strokes alone are too thin to point at. *@
     <rect x="@S(ImagePositionX - 0.04)" y="@S(ImagePositionY - 0.04)" width="0.08" height="0.08" fill="transparent" stroke="none" />
@@ -29,6 +29,7 @@
     [Parameter] public EventCallback<Planets> OnClickCallback { get; set; }
     [Parameter] public Planets Planet { get; set; }
     [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string? Key { get; set; }
     [Parameter] public double ImagePositionX { get; set; }
     [Parameter] public double ImagePositionY { get; set; }
     [Parameter] public double LinePositionX { get; set; }

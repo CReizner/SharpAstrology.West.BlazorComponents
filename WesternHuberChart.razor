@@ -74,7 +74,7 @@
     {
         var from = _point(Chart.PositionOf(first).Longitude, AspectRing - 0.02);
         var to = _point((_other ?? Chart).PositionOf(second).Longitude, AspectRing - 0.02);
-        <line x1="@S(from.X)" y1="@S(from.Y)" x2="@S(to.X)" y2="@S(to.Y)" class="aspect" stroke-width="0.014" stroke-opacity="0.7"
+        <line x1="@S(from.X)" y1="@S(from.Y)" x2="@S(to.X)" y2="@S(to.Y)" class="aspect" data-planets="@_aspectKeys(first, second)" stroke-width="0.014" stroke-opacity="0.7"
               stroke="@ChartStyleOptions.AspectsColorMap[aspect]" @onclick="() => OnClickCallback.InvokeAsync(aspect)" />
     }
     @foreach (var (first, second, aspect) in _aspectPairs(_other is not null).Where(p => p.Aspect == Aspects.Conjunction))
@@ -82,7 +82,7 @@
         // A conjunction is too short for a line. It is drawn as a bar along the ring.
         var (start, end) = _shortArc(Chart.PositionOf(first).Longitude, (_other ?? Chart).PositionOf(second).Longitude);
         var (from, to) = (_point(start, AspectRing - 0.03), _point(end, AspectRing - 0.03));
-        <path d="M @S(from.X) @S(from.Y) A @S(AspectRing - 0.03) @S(AspectRing - 0.03) 0 0 0 @S(to.X) @S(to.Y)" class="aspect" stroke-width="0.02" fill="none"
+        <path d="M @S(from.X) @S(from.Y) A @S(AspectRing - 0.03) @S(AspectRing - 0.03) 0 0 0 @S(to.X) @S(to.Y)" class="aspect" data-planets="@_aspectKeys(first, second)" stroke-width="0.02" fill="none"
               stroke="@ChartStyleOptions.AspectsColorMap[aspect]" @onclick="() => OnClickCallback.InvokeAsync(aspect)" />
     }
     <!-- endregion -->
@@ -96,7 +96,7 @@
             var symbol = _point(degree, radius);
             var (tickFrom, tickTo) = (_point(longitude, chart == Chart ? ZodiacInside : ZodiacOutside), _point(longitude, chart == Chart ? ZodiacInside - 0.025 : ZodiacOutside + 0.025));
             var (inner, outer) = (_point(longitude, AspectRing - 0.02), _point(longitude, AspectRing));
-            <g class="planet" stroke="@color" @onclick="() => OnClickCallback.InvokeAsync(planet)">
+            <g class="planet" data-planet="@_planetKey(planet, ofComparator: placement == _otherPlacement)" stroke="@color" @onclick="() => OnClickCallback.InvokeAsync(planet)">
                 <title>@_title(chart, planet)</title>
                 @* The strokes alone are too thin to point at. *@
                 <rect x="@S(symbol.X - 0.04)" y="@S(symbol.Y - 0.04)" width="0.08" height="0.08" fill="transparent" stroke="none" />
@@ -139,7 +139,6 @@
     private Dictionary<Planets, (double Degree, double Radius)> _placement = new();
     private Dictionary<Planets, (double Degree, double Radius)> _otherPlacement = new();
 
-    private AstrologyChart? _other => ShowAspectsToOther ? ComparatorChart : null;
 
     protected override void OnParametersSet()
     {

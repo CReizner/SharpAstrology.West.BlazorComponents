@@ -132,7 +132,7 @@ else
 {
     var objectPosition = _getPoint(degree, radius);
     var linePosition = _getPoint(Chart.PositionOf(planet).Longitude, 1);
-    <_planet Planet="planet" Color="#040E23FF" Title="@_title(Chart, planet)"
+    <_planet Planet="planet" Key="@_planetKey(planet, false)" Color="#040E23FF" Title="@_title(Chart, planet)"
              ImagePositionX="@objectPosition.x" ImagePositionY="@objectPosition.y"
              LinePositionX="@linePosition.x" LinePositionY="@linePosition.y"
              ShowRetrograde="Chart.MotionOf(planet) == Motion.Retrograde"
@@ -145,7 +145,7 @@ else
     {
         var objectPosition = _getPoint(degree, radius);
         var linePosition = _getPoint(ComparatorChart.PositionOf(planet).Longitude, 1);
-        <_planet Planet="planet" Color="green" Title="@_title(ComparatorChart, planet)"
+        <_planet Planet="planet" Key="@_planetKey(planet, true)" Color="green" Title="@_title(ComparatorChart, planet)"
                  ImagePositionX="@objectPosition.x" ImagePositionY="@objectPosition.y"
                  LinePositionX="@linePosition.x" LinePositionY="@linePosition.y"
                  ShowRetrograde="ComparatorChart.MotionOf(planet) == Motion.Retrograde"
@@ -202,18 +202,13 @@ else
 <!-- endregion -->
 
 <!-- region Aspects -->
-@{
-    var other = ShowAspectsToOther && (ShowOnInnerWheel == WesternChartWheelOptions.Comparator || ShowOnOuterWheel == WesternChartWheelOptions.Comparator)
-        ? ComparatorChart
-        : null;
-}
-@foreach (var (first, second, aspect) in _aspectPairs(other is not null).Where(p => p.Aspect != Aspects.Conjunction))
+@foreach (var (first, second, aspect) in _aspectPairs(_other is not null).Where(p => p.Aspect != Aspects.Conjunction))
 {
     var pos1 = _getPoint(Chart.PositionOf(first).Longitude, 0.57);
-    var pos2 = _getPoint((other ?? Chart).PositionOf(second).Longitude, 0.57);
+    var pos2 = _getPoint((_other ?? Chart).PositionOf(second).Longitude, 0.57);
     <line x1="@S(pos1.x)" y1="@S(pos1.y)"
           x2="@S(pos2.x)" y2="@S(pos2.y)" 
-          stroke="@ChartStyleOptions.AspectsColorMap[aspect]" stroke-width="0.013" stroke-opacity="0.7" class="aspect"
+          stroke="@ChartStyleOptions.AspectsColorMap[aspect]" stroke-width="0.013" stroke-opacity="0.7" class="aspect" data-planets="@_aspectKeys(first, second)"
           @onclick="@(()=>OnClickCallback.InvokeAsync(aspect))"/>
 }
 <!-- endregion -->
@@ -247,6 +242,10 @@ else
     /// What the outer ring shows. See <see cref="ShowOnInnerWheel"/>.
     /// </summary>
     [Parameter] public WesternChartWheelOptions ShowOnOuterWheel { get; set; } = WesternChartWheelOptions.None;
+
+    /// <summary>The comparator chart needs a ring, otherwise its aspects would lead to nothing.</summary>
+    private protected override AstrologyChart? _other
+        => ShowOnInnerWheel == WesternChartWheelOptions.Comparator || ShowOnOuterWheel == WesternChartWheelOptions.Comparator ? base._other : null;
 
     protected override void OnParametersSet()
     {
