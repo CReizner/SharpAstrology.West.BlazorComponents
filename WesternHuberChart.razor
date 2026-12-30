@@ -8,13 +8,13 @@
    of the aspects fills the inside. The houses are marked outside of the zodiac with their degrees.
    Huber charts use the houses of Koch, so the chart should be calculated with them. *@
 
-<_chartStyles ChartStyleOptions="ChartStyleOptions" />
+<_chartStyles />
 
-<svg width="@Width" viewBox="@(ComparatorChart is null ? "-1.38 -1.38 2.76 2.76" : "-1.6 -1.6 3.2 3.2")" stroke-width="0.008" stroke="black" fill="transparent" class="sharp-astrology-chart">
+<svg width="@Width" viewBox="@(ComparatorChart is null ? "-1.38 -1.38 2.76 2.76" : "-1.6 -1.6 3.2 3.2")" stroke-width="0.008" stroke="black" fill="transparent" class="sharp-astrology-chart" style="@_hoverColors">
 
     <!-- region Zodiac -->
     <g data-ring="Signs" transform=@($"rotate({S(_zero)})")>
-        <_zodiacWheel RelativeInnerRadius="ZodiacInside" RelativeOuterRadius="ZodiacOutside" OnClickCallback="sign => OnClickCallback.InvokeAsync(sign)" />
+        <_zodiacWheel SignColor="_signColor" RelativeInnerRadius="ZodiacInside" RelativeOuterRadius="ZodiacOutside" OnClickCallback="sign => OnClickCallback.InvokeAsync(sign)" />
     </g>
     @for (var degree = 0; degree < 360; degree++)
     {
@@ -75,7 +75,7 @@
         var from = _point(Chart.PositionOf(first).Longitude, AspectRing - 0.02);
         var to = _point((_other ?? Chart).PositionOf(second).Longitude, AspectRing - 0.02);
         <line x1="@S(from.X)" y1="@S(from.Y)" x2="@S(to.X)" y2="@S(to.Y)" class="aspect" data-planets="@_aspectKeys(first, second)" stroke-width="0.014" stroke-opacity="0.7"
-              stroke="@ChartStyleOptions.AspectsColorMap[aspect]" @onclick="() => OnClickCallback.InvokeAsync(aspect)" />
+              stroke="@_aspectColor(aspect)" @onclick="() => OnClickCallback.InvokeAsync(aspect)" />
     }
     @foreach (var (first, second, aspect) in _aspectPairs(_other is not null).Where(p => p.Aspect == Aspects.Conjunction))
     {
@@ -83,20 +83,21 @@
         var (start, end) = _shortArc(Chart.PositionOf(first).Longitude, (_other ?? Chart).PositionOf(second).Longitude);
         var (from, to) = (_point(start, AspectRing - 0.03), _point(end, AspectRing - 0.03));
         <path d="M @S(from.X) @S(from.Y) A @S(AspectRing - 0.03) @S(AspectRing - 0.03) 0 0 0 @S(to.X) @S(to.Y)" class="aspect" data-planets="@_aspectKeys(first, second)" stroke-width="0.02" fill="none"
-              stroke="@ChartStyleOptions.AspectsColorMap[aspect]" @onclick="() => OnClickCallback.InvokeAsync(aspect)" />
+              stroke="@_aspectColor(aspect)" @onclick="() => OnClickCallback.InvokeAsync(aspect)" />
     }
     <!-- endregion -->
 
     <!-- region Planets -->
-    @foreach (var (chart, placement, color) in new[] { (Chart, _placement, "#040E23FF"), (ComparatorChart!, _otherPlacement, "green") })
+    @foreach (var (chart, placement, ofComparator) in new[] { (Chart, _placement, false), (ComparatorChart!, _otherPlacement, true) })
     {
+        var color = _planetColor(ofComparator);
         @foreach (var (planet, (degree, radius)) in placement)
         {
             var longitude = chart.PositionOf(planet).Longitude;
             var symbol = _point(degree, radius);
             var (tickFrom, tickTo) = (_point(longitude, chart == Chart ? ZodiacInside : ZodiacOutside), _point(longitude, chart == Chart ? ZodiacInside - 0.025 : ZodiacOutside + 0.025));
             var (inner, outer) = (_point(longitude, AspectRing - 0.02), _point(longitude, AspectRing));
-            <g class="planet" data-planet="@_planetKey(planet, ofComparator: placement == _otherPlacement)" stroke="@color" @onclick="() => OnClickCallback.InvokeAsync(planet)">
+            <g class="planet" data-planet="@_planetKey(planet, ofComparator)" stroke="@color" @onclick="() => _clickPlanet(planet, ofComparator)">
                 <title>@_title(chart, planet)</title>
                 @* The strokes alone are too thin to point at. *@
                 <rect x="@S(symbol.X - 0.04)" y="@S(symbol.Y - 0.04)" width="0.08" height="0.08" fill="transparent" stroke="none" />

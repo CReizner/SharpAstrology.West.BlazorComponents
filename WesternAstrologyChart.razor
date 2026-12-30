@@ -5,16 +5,16 @@
 @using SharpAstrology.Utility
 @inherits WesternChartBase
 
-<_chartStyles ChartStyleOptions="ChartStyleOptions" />
+<_chartStyles />
 
-<svg width="@Width" viewBox="@_viewBox" stroke-width="0.01" stroke="@StrokeColor" class="sharp-astrology-chart">
+<svg width="@Width" viewBox="@_viewBox" stroke-width="0.01" stroke="@StrokeColor" class="sharp-astrology-chart" style="@_hoverColors">
 <!-- region Inner Wheel -->
 @switch (ShowOnInnerWheel)
 {
     case WesternChartWheelOptions.Signs:
     case WesternChartWheelOptions.Constellations:
         <g data-ring="@ShowOnInnerWheel" transform=@($"rotate({S(_ringRotation(ShowOnInnerWheel))})")>
-            <_zodiacWheel RelativeOuterRadius="1.05" RelativeInnerRadius="0.85"
+            <_zodiacWheel SignColor="_signColor" RelativeOuterRadius="1.05" RelativeInnerRadius="0.85"
                           OnClickCallback="(zodiac)=>OnClickCallback.InvokeAsync(zodiac)" />
         </g>
         break;
@@ -27,7 +27,7 @@
     case WesternChartWheelOptions.Signs:
     case WesternChartWheelOptions.Constellations:
         <g data-ring="@ShowOnOuterWheel" transform=@($"rotate({S(_ringRotation(ShowOnOuterWheel))})")>
-            <_zodiacWheel RelativeOuterRadius="1.25" RelativeInnerRadius="1.05"
+            <_zodiacWheel SignColor="_signColor" RelativeOuterRadius="1.25" RelativeInnerRadius="1.05"
                           OnClickCallback="(zodiac)=>OnClickCallback.InvokeAsync(zodiac)" />
         </g>
         break;
@@ -132,11 +132,11 @@ else
 {
     var objectPosition = _getPoint(degree, radius);
     var linePosition = _getPoint(Chart.PositionOf(planet).Longitude, 1);
-    <_planet Planet="planet" Key="@_planetKey(planet, false)" Color="#040E23FF" Title="@_title(Chart, planet)"
+    <_planet Planet="planet" Key="@_planetKey(planet, false)" Color="@_planetColor(false)" Title="@_title(Chart, planet)"
              ImagePositionX="@objectPosition.x" ImagePositionY="@objectPosition.y"
              LinePositionX="@linePosition.x" LinePositionY="@linePosition.y"
              ShowRetrograde="Chart.MotionOf(planet) == Motion.Retrograde"
-             OnClickCallback="(obj)=>OnClickCallback.InvokeAsync(obj)" />
+             OnClickCallback="(obj)=>_clickPlanet(obj, false)" />
 }
 @if (ComparatorChart is not null)
 {
@@ -145,11 +145,11 @@ else
     {
         var objectPosition = _getPoint(degree, radius);
         var linePosition = _getPoint(ComparatorChart.PositionOf(planet).Longitude, 1);
-        <_planet Planet="planet" Key="@_planetKey(planet, true)" Color="green" Title="@_title(ComparatorChart, planet)"
+        <_planet Planet="planet" Key="@_planetKey(planet, true)" Color="@_planetColor(true)" Title="@_title(ComparatorChart, planet)"
                  ImagePositionX="@objectPosition.x" ImagePositionY="@objectPosition.y"
                  LinePositionX="@linePosition.x" LinePositionY="@linePosition.y"
                  ShowRetrograde="ComparatorChart.MotionOf(planet) == Motion.Retrograde"
-                 OnClickCallback="(obj)=>OnClickCallback.InvokeAsync(obj)" />
+                 OnClickCallback="(obj)=>_clickPlanet(obj, true)" />
     }
 }
 <!-- endregion -->
@@ -208,7 +208,7 @@ else
     var pos2 = _getPoint((_other ?? Chart).PositionOf(second).Longitude, 0.57);
     <line x1="@S(pos1.x)" y1="@S(pos1.y)"
           x2="@S(pos2.x)" y2="@S(pos2.y)" 
-          stroke="@ChartStyleOptions.AspectsColorMap[aspect]" stroke-width="0.013" stroke-opacity="0.7" class="aspect" data-planets="@_aspectKeys(first, second)"
+          stroke="@_aspectColor(aspect)" stroke-width="0.013" stroke-opacity="0.7" class="aspect" data-planets="@_aspectKeys(first, second)"
           @onclick="@(()=>OnClickCallback.InvokeAsync(aspect))"/>
 }
 <!-- endregion -->

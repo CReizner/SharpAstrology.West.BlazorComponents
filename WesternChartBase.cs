@@ -21,6 +21,15 @@ public abstract class WesternChartBase : ComponentBase
     /// <summary>Tells what was clicked, a planet, a sign, a house, an axis or an aspect.</summary>
     [Parameter] public EventCallback<Enum> OnClickCallback { get; set; }
 
+    /// <summary>
+    /// Tells which planet of <see cref="ComparatorChart"/> was clicked. Without it
+    /// <see cref="OnClickCallback"/> reports these planets too, and nothing tells the two charts apart.
+    /// </summary>
+    [Parameter] public EventCallback<Planets> OnComparatorPlanetClick { get; set; }
+
+    /// <summary>The colors of the drawing.</summary>
+    [Parameter] public WesternAstrologyChartStyleOptions StyleOptions { get; set; } = new();
+
     [Parameter] public Dictionary<Aspects, Dictionary<Planets, int>> Orbits { get; set; }
         = OrbitBuilder.WithWesternDefaultOrbits().Build();
 
@@ -38,8 +47,6 @@ public abstract class WesternChartBase : ComponentBase
 
     /// <summary>Shows the aspects between the two charts instead of those within <see cref="Chart"/>.</summary>
     [Parameter] public bool ShowAspectsToOther { get; set; }
-
-    private protected WesternAstrologyChartStyleOptions ChartStyleOptions { get; } = new();
 
     protected override void OnParametersSet()
     {
@@ -121,13 +128,33 @@ public abstract class WesternChartBase : ComponentBase
     private protected static (double From, double To) _shortArc(double first, double second)
         => AstrologyUtility.AngleDifference(second, first) >= 0 ? (first, second) : (second, first);
 
+    private protected Task _clickPlanet(Planets planet, bool ofComparator)
+        => ofComparator && OnComparatorPlanetClick.HasDelegate
+            ? OnComparatorPlanetClick.InvokeAsync(planet)
+            : OnClickCallback.InvokeAsync(planet);
+
+    /// <summary>
+    /// The hover colors for the rules in <c>_chartStyles.razor</c>. They stand on the svg of the chart
+    /// and not in the rules, because a rule holds for the whole page and so for every other chart too.
+    /// </summary>
+    private protected string _hoverColors
+        => $"--sharp-astrology-sign-hover-color: {StyleOptions.HoverColorSign}; "
+           + $"--sharp-astrology-house-hover-color: {StyleOptions.HoverColorHouse}; "
+           + $"--sharp-astrology-aspect-hover-color: {StyleOptions.HoverColorAspects}; "
+           + $"--sharp-astrology-planet-hover-color: {StyleOptions.HoverColorPlanets};";
+
+    private protected string _planetColor(bool ofComparator)
+        => ofComparator ? StyleOptions.ColorComparatorPlanets : StyleOptions.ColorPlanets;
+
+    private protected string _aspectColor(Aspects aspect) => StyleOptions.AspectsColorMap.GetValueOrDefault(aspect, "black");
+
     /// <summary>The color of a sign by its element. The signs repeat fire, earth, air and water.</summary>
     private protected string _signColor(Zodiac sign) => ((int)sign % 4) switch
     {
-        0 => ChartStyleOptions.ColorFireSign,
-        1 => ChartStyleOptions.ColorEarthSign,
-        2 => ChartStyleOptions.ColorAirSign,
-        _ => ChartStyleOptions.ColorWaterSign
+        0 => StyleOptions.ColorFireSign,
+        1 => StyleOptions.ColorEarthSign,
+        2 => StyleOptions.ColorAirSign,
+        _ => StyleOptions.ColorWaterSign
     };
 
     /// <summary>Writes a text with its middle at a point of the drawing.</summary>

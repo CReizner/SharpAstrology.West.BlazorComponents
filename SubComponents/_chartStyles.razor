@@ -1,23 +1,13 @@
 @using SharpAstrology.Enums
 
-@* The colors and hover effects every western chart shares. *@
+@* The hover effects every western chart shares. The colors come from the svg of each chart. *@
 <style>
-    .sharp-astrology-chart {
-        --sharp-astrology-sign-hover-color: @ChartStyleOptions.HoverColorSign;
-        --sharp-astrology-house-hovor-color: @ChartStyleOptions.HoverColorHouse;
-        --sharp-astrology-aspect-hover-color: @ChartStyleOptions.HoverColorAspects;
-        --sharp-astrology-planet-hover-color: @ChartStyleOptions.HoverColorPlanets;
-        --sharp-astrology-fire-sign-color: @ChartStyleOptions.ColorFireSign;
-        --sharp-astrology-water-sign-color: @ChartStyleOptions.ColorWaterSign;
-        --sharp-astrology-air-sign-color: @ChartStyleOptions.ColorAirSign;
-        --sharp-astrology-earth-sign-color: @ChartStyleOptions.ColorEarthSign;
-    }
     .sharp-astrology-chart .house:hover > path {
-        fill: var(--sharp-astrology-house-hovor-color);
+        fill: var(--sharp-astrology-house-hover-color);
     }
     .sharp-astrology-chart .cross:hover {
-        stroke: var(--sharp-astrology-house-hovor-color);
-        color: var(--sharp-astrology-house-hovor-color);
+        stroke: var(--sharp-astrology-house-hover-color);
+        color: var(--sharp-astrology-house-hover-color);
     }
     .sharp-astrology-chart .aspect:hover {
         stroke: var(--sharp-astrology-aspect-hover-color);
@@ -32,7 +22,3 @@
         @:.sharp-astrology-chart:has([data-planet=@planet]:hover) .aspect:not([data-planets~=@planet]) { opacity: 0.08; }
     }
 </style>
-
-@code {
-    [EditorRequired][Parameter] public WesternAstrologyChartStyleOptions ChartStyleOptions { get; set; } = null!;
-}

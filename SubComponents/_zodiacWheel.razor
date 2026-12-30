@@ -22,7 +22,7 @@
                       rotate(75  @a @a)
                       translate(0 -@S(RelativeInnerRadius + _signWidth / 2 + 0.03))
                       scale(@S(_signWidth))">
-            <ZodiacSymbol Width="1" Height="1" Sign="@sign" Color="@SignColorMap[sign]"/>
+            <ZodiacSymbol Width="1" Height="1" Sign="@sign" Color="@SignColor(sign)"/>
         </g>
     </g>
 }
@@ -45,21 +45,7 @@
 
     [Parameter] public EventCallback<Zodiac> OnClickCallback { get; set; }
     [Parameter] public string HoverColor { get; set; } = "yellow";
-    [Parameter] public Dictionary<Zodiac,string> SignColorMap { get; set; } = new()
-    {
-        [Zodiac.Aries] = "red",
-        [Zodiac.Taurus] = "green",
-        [Zodiac.Gemini] = "darkgoldenrod",
-        [Zodiac.Cancer] = "blue",
-        [Zodiac.Leo] = "red",
-        [Zodiac.Virgo] = "green",
-        [Zodiac.Libra] = "darkgoldenrod",
-        [Zodiac.Scorpio] = "blue",
-        [Zodiac.Sagittarius] = "red",
-        [Zodiac.Capricorn] = "green",
-        [Zodiac.Aquarius] = "darkgoldenrod",
-        [Zodiac.Pisces] = "blue"
-    };
+    [EditorRequired][Parameter] public Func<Zodiac, string> SignColor { get; set; } = null!;
 
     private string S(double value) => value.ToString(CultureInfo.InvariantCulture);
 

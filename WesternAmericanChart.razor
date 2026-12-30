@@ -8,9 +8,9 @@
    sign and the degree are written at every cusp and at every planet. A sign that holds no cusp is
    written between the two cusps around it. *@
 
-<_chartStyles ChartStyleOptions="ChartStyleOptions" />
+<_chartStyles />
 
-<svg width="@Width" viewBox="@($"{S(-_size)} {S(-_size)} {S(2 * _size)} {S(2 * _size)}")" stroke-width="0.008" stroke="black" fill="transparent" class="sharp-astrology-chart">
+<svg width="@Width" viewBox="@($"{S(-_size)} {S(-_size)} {S(2 * _size)} {S(2 * _size)}")" stroke-width="0.008" stroke="black" fill="transparent" class="sharp-astrology-chart" style="@_hoverColors">
 
     <!-- region Houses -->
     @for (var i = 0; i < 12; i++)
@@ -91,7 +91,7 @@
         var from = _point(_entries.First(e => e.Planet == first && !e.Outside).Angle, Centre);
         var to = _point(_entries.First(e => e.Planet == second && e.Outside == _other is not null).Angle, Centre);
         <line x1="@S(from.X)" y1="@S(from.Y)" x2="@S(to.X)" y2="@S(to.Y)" class="aspect" data-planets="@_aspectKeys(first, second)" stroke-width="0.01" stroke-opacity="0.7"
-              stroke="@ChartStyleOptions.AspectsColorMap[aspect]" @onclick="() => OnClickCallback.InvokeAsync(aspect)" />
+              stroke="@_aspectColor(aspect)" @onclick="() => OnClickCallback.InvokeAsync(aspect)" />
     }
     <!-- endregion -->
 
@@ -180,7 +180,7 @@
 
     private IEnumerable<Entry> _planets(AstrologyChart chart, bool outside) => chart.SupportedObjects.Select(planet =>
         new Entry(planet, null, chart.PositionOf(planet).Longitude, chart.MotionOf(planet) == Motion.Retrograde && planet is not (Planets.NorthNode or Planets.SouthNode),
-            outside, outside ? "green" : "#040E23FF", _title(chart, planet)));
+            outside, _planetColor(outside), _title(chart, planet)));
 
     /// <summary>
     /// Gives every entry its angle. It keeps its share of the house as far as its neighbours allow,
@@ -258,7 +258,9 @@
         return (radius * cos, -radius * sin);
     }
 
-    private Task _click(Entry entry) => OnClickCallback.InvokeAsync(entry.Planet is { } planet ? planet : entry.Axis!.Value);
+    private Task _click(Entry entry) => entry.Planet is { } planet
+        ? _clickPlanet(planet, entry.Outside)
+        : OnClickCallback.InvokeAsync(entry.Axis!.Value);
 
     private Task _clickHouse(int house)
         => Chart.HousePositions is null ? OnClickCallback.InvokeAsync((Zodiac)house) : OnClickCallback.InvokeAsync((Houses)(house + 1));

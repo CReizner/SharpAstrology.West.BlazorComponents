@@ -144,6 +144,32 @@ Every type takes a `ComparatorChart`, for transits or for a second person. `Euro
 to `WesternChartWheelOptions.Comparator`. The other types draw it in a ring of its own whenever there is one.
 `ShowAspectsToOther` shows the aspects between the two charts.
 
+## Can I change the colors?
+`StyleOptions` takes a `WesternAstrologyChartStyleOptions` and works for every type. It holds the colors of the planets of
+both charts, of the signs per element, of the aspects, and the colors an element takes while the pointer rests on it.
+
+```razor
+<WesternChart Chart="chart" ComparatorChart="chartComparator"
+              ShowOnOuterWheel="WesternChartWheelOptions.Comparator" StyleOptions="options"/>
+
+@code
+{
+    private WesternAstrologyChartStyleOptions options = new()
+    {
+        ColorPlanets = "#1565c0",
+        ColorComparatorPlanets = "#d81b60"
+    };
+}
+```
+
+## How do I know which planet was clicked?
+`OnClickCallback` reports planets, signs, houses, axes and aspects. Set `OnComparatorPlanetClick` to get the planets of the
+second chart separately. Without it `OnClickCallback` reports them too, and nothing tells the two charts apart.
+
+The markup names the planets as well, so a page can style them. `data-planet` holds the name of a planet, for example
+`Sun`. While `ShowAspectsToOther` is set, the planets of the second chart carry one too, for example `other-Sun`.
+`data-planets` holds the two names an aspect connects.
+
 ## Where does the wheel draw the planets?
 In the house and in the sign they stand in. The ticks on the scale mark the exact degrees. A symbol
 moves away from its tick when it would otherwise cover another symbol or a house line. It leaves its
