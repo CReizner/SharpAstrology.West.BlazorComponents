@@ -41,12 +41,12 @@
             // The number stands in the middle of its house, or beside the arrow of an axis there.
             var width = AstrologyUtility.SubtractDegree(end, start);
             var numberAt = new[] { 0.5, 0.25, 0.75 }.Select(share => start + share * width)
-                .MaxBy(place => Math.Min(6, Axes.Min(axis => Math.Abs(AstrologyUtility.AngleDifference(houses.Cross[axis.Axis], place % 360)))));
+                .MaxBy(place => Math.Min(6, Axes.Min(axis => Math.Abs(AstrologyUtility.AngleDifference(houses.Cross[axis], place % 360)))));
             <g class="house" @onclick="() => OnClickCallback.InvokeAsync(house)">
                 <title>House @(i + 1) @_degree(start) @((Zodiac)(int)(start / 30))</title>
                 <line x1="@S(from.X)" y1="@S(from.Y)" x2="@S(to.X)" y2="@S(to.Y)" stroke-width="0.007" />
                 @* An arrow close by carries the degree of its axis, and there is no room for both. *@
-                @if (Axes.All(axis => Math.Abs(AstrologyUtility.AngleDifference(houses.Cross[axis.Axis], start)) > 6))
+                @if (Axes.All(axis => Math.Abs(AstrologyUtility.AngleDifference(houses.Cross[axis], start)) > 6))
                 {
                     @_write(_point(start, _rim + 0.125), 0.042, _degree(start))
                 }
@@ -54,15 +54,15 @@
             </g>
         }
         @* The axes have places of their own, because not every house system begins the houses 1 and 10 there. *@
-        @foreach (var (axis, name) in Axes)
+        @foreach (var axis in Axes)
         {
             var longitude = houses.Cross[axis];
             var (from, to) = (_point(longitude, _rim), _point(longitude, _rim + 0.14));
             var (left, right) = (_point(longitude - 1.3, _rim + 0.105), _point(longitude + 1.3, _rim + 0.105));
-            <g class="cross" @onclick="() => OnClickCallback.InvokeAsync(axis)">
+            <g class="cross" data-planet="@_key(axis, false)" @onclick="() => OnClickCallback.InvokeAsync(axis)">
                 <line x1="@S(from.X)" y1="@S(from.Y)" x2="@S(to.X)" y2="@S(to.Y)" stroke-width="0.014" />
                 <path d="M @S(left.X) @S(left.Y) L @S(to.X) @S(to.Y) L @S(right.X) @S(right.Y)" stroke-width="0.01" fill="none" />
-                @_write(_point(longitude + 3.5, _rim + 0.1), 0.046, name)
+                @_write(_point(longitude + 3.5, _rim + 0.1), 0.046, _shortName(axis))
                 @_write(_point(longitude, _rim + 0.22), 0.042, _degree(longitude))
             </g>
         }
@@ -72,14 +72,14 @@
     <!-- region Aspects -->
     @foreach (var (first, second, aspect) in _aspectPairs(_other is not null).Where(p => p.Aspect != Aspects.Conjunction))
     {
-        var from = _point(Chart.PositionOf(first).Longitude, AspectRing - 0.02);
-        var to = _point((_other ?? Chart).PositionOf(second).Longitude, AspectRing - 0.02);
+        var from = _point(_longitudeOf(Chart, first), AspectRing - 0.02);
+        var to = _point(_longitudeOf(_other ?? Chart, second), AspectRing - 0.02);
         @_drawAspect(from, to, 0.014, first, second, aspect)
     }
     @foreach (var (first, second, aspect) in _aspectPairs(_other is not null).Where(p => p.Aspect == Aspects.Conjunction))
     {
         // A conjunction is too short for a line. It is drawn as a bar along the ring.
-        var (start, end) = _shortArc(Chart.PositionOf(first).Longitude, (_other ?? Chart).PositionOf(second).Longitude);
+        var (start, end) = _shortArc(_longitudeOf(Chart, first), _longitudeOf(_other ?? Chart, second));
         var (from, to) = (_point(start, AspectRing - 0.03), _point(end, AspectRing - 0.03));
         <path d="M @S(from.X) @S(from.Y) A @S(AspectRing - 0.03) @S(AspectRing - 0.03) 0 0 0 @S(to.X) @S(to.Y)" class="aspect" data-planets="@_aspectKeys(first, second)" stroke-width="0.02" fill="none"
               stroke="@_aspectColor(aspect)" @onclick="() => OnClickCallback.InvokeAsync(aspect)" />
@@ -90,13 +90,19 @@
     @foreach (var (chart, placement, ofComparator) in new[] { (Chart, _placement, false), (ComparatorChart!, _otherPlacement, true) })
     {
         var color = _planetColor(ofComparator);
-        @foreach (var (planet, (degree, radius)) in placement)
+        @foreach (var (item, (degree, radius)) in placement)
         {
-            var longitude = chart.PositionOf(planet).Longitude;
             var symbol = _point(degree, radius);
+            var longitude = _longitudeOf(chart, item);
+            if (item is Cross axis)
+            {
+                @_otherAxis(axis, symbol, (_point(longitude, ZodiacOutside), _point(longitude, ZodiacOutside + 0.025)), (_point(longitude, _rim), _point(longitude, _rim + 0.04)), (_point(longitude, AspectRing - 0.02), _point(longitude, AspectRing)))
+                continue;
+            }
+            var planet = (Planets)item;
             var (tickFrom, tickTo) = (_point(longitude, chart == Chart ? ZodiacInside : ZodiacOutside), _point(longitude, chart == Chart ? ZodiacInside - 0.025 : ZodiacOutside + 0.025));
             var (inner, outer) = (_point(longitude, AspectRing - 0.02), _point(longitude, AspectRing));
-            <g class="planet" data-planet="@_planetKey(planet, ofComparator)" stroke="@color" @onclick="() => _clickPlanet(planet, ofComparator)">
+            <g class="planet" data-planet="@_key(planet, ofComparator)" stroke="@color" @onclick="() => _clickPlanet(planet, ofComparator)">
                 <title>@_title(chart, planet)</title>
                 @* The strokes alone are too thin to point at. *@
                 <rect x="@S(symbol.X - 0.04)" y="@S(symbol.Y - 0.04)" width="0.08" height="0.08" fill="transparent" stroke="none" />
@@ -118,8 +124,6 @@
     private const double ZodiacInside = 0.84;
     private const double ZodiacOutside = 1.08;
 
-    private static readonly (Cross Axis, string Name)[] Axes = [(Cross.Asc, "AC"), (Cross.Ic, "IC"), (Cross.Dc, "DC"), (Cross.Mc, "MC")];
-
     private double _rim => ComparatorChart is null ? ZodiacOutside : 1.3;
 
     /// <summary>A longitude on the wheel, with the ascendant on the left.</summary>
@@ -136,8 +140,8 @@
     }
 
     private double _zero;
-    private Dictionary<Planets, (double Degree, double Radius)> _placement = new();
-    private Dictionary<Planets, (double Degree, double Radius)> _otherPlacement = new();
+    private Dictionary<Enum, (double Degree, double Radius)> _placement = new();
+    private Dictionary<Enum, (double Degree, double Radius)> _otherPlacement = new();
 
 
     protected override void OnParametersSet()
@@ -146,6 +150,6 @@
 
         _zero = 180 + (Chart.HousePositions?.Cross[Cross.Asc] ?? 0);
         _placement = SymbolPlacement.Place(Chart, Chart.HousePositions, _zero, 0, 0.76, 0.66);
-        _otherPlacement = ComparatorChart is null ? new() : SymbolPlacement.Place(ComparatorChart, Chart.HousePositions, _zero, 0, 1.14, 1.24);
+        _otherPlacement = ComparatorChart is null ? new() : SymbolPlacement.Place(ComparatorChart, Chart.HousePositions, _zero, 0, 1.14, 1.24, withAxes: true);
     }
 }

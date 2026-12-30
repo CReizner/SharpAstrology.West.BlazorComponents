@@ -24,12 +24,12 @@
     .sharp-astrology-chart .planet:hover text {
         fill: var(--sharp-astrology-planet-hover-color) !important;
     }
-    @* Pointing at a planet leaves only its own aspects. The browser does this alone, because a
+    @* Pointing at a planet or an axis leaves only its own aspects. The browser does this alone, because a
        round trip to the server for every movement of the pointer would lag behind it. *@
     .sharp-astrology-chart .aspect {
         transition: opacity 0.15s;
     }
-    @foreach (var planet in Enum.GetNames<Planets>().SelectMany(name => new[] { name, $"other-{name}" }))
+    @foreach (var planet in Enum.GetNames<Planets>().Concat([nameof(Cross.Asc), nameof(Cross.Mc)]).SelectMany(name => new[] { name, $"other-{name}" }))
     {
         @:.sharp-astrology-chart:has([data-planet=@planet]:hover) .aspect:not([data-planets~=@planet]) { opacity: 0.08; }
     }

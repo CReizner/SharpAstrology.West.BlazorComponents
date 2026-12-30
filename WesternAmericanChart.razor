@@ -78,7 +78,7 @@
             // In most house systems the axes are cusps. Otherwise they stand among the planets.
             if (_houseBeginningAt(houses.Cross[axis]) is not { } house) continue;
             var label = _point(30 * house, _rim + LabelRing + 0.055);
-            <g class="cross" @onclick="() => OnClickCallback.InvokeAsync(axis)">
+            <g class="cross" data-planet="@_key(axis, false)" @onclick="() => OnClickCallback.InvokeAsync(axis)">
                 <text x="@S(label.X)" y="@S(label.Y + 0.016)" style="@_text(0.046, "black")">@name</text>
             </g>
         }
@@ -88,8 +88,8 @@
     <!-- region Aspects -->
     @foreach (var (first, second, aspect) in _aspectPairs(_other is not null).Where(p => p.Aspect != Aspects.Conjunction))
     {
-        var from = _point(_entries.First(e => e.Planet == first && !e.Outside).Angle, Centre);
-        var to = _point(_entries.First(e => e.Planet == second && e.Outside == _other is not null).Angle, Centre);
+        var from = _point(_angleOf(first, false), Centre);
+        var to = _point(_angleOf(second, _other is not null), Centre);
         @_drawAspect(from, to, 0.01, first, second, aspect)
     }
     <!-- endregion -->
@@ -104,7 +104,7 @@
         var symbol = _point(entry.Angle, top - symbolAt);
         var signPlace = _point(entry.Angle, top - signAt);
         var (glyph, small) = (0.078 * entry.Scale, 0.056 * entry.Scale);
-        <g class="planet" data-planet="@(entry.Planet is { } key ? _planetKey(key, entry.Outside) : null)" stroke="@entry.Color" @onclick="() => _click(entry)">
+        <g class="planet" data-planet="@_key(entry.Item, entry.Outside)" stroke="@entry.Color" @onclick="() => _click(entry)">
             <title>@entry.Title</title>
             @* The strokes alone are too thin to point at. *@
             <rect x="@S(symbol.X - glyph / 2)" y="@S(symbol.Y - glyph / 2)" width="@S(glyph)" height="@S(glyph)" fill="transparent" stroke="none" />
@@ -116,7 +116,7 @@
             }
             else
             {
-                @_writeAt(entry.Angle, top - symbolAt, 0.055 * entry.Scale, entry.Axis == Cross.Asc ? "AC" : "MC")
+                @_writeAt(entry.Angle, top - symbolAt, 0.055 * entry.Scale, _shortName(entry.Axis!.Value), entry.Outside ? entry.Color : "black")
             }
             @_writeAt(entry.Angle, top - degreeAt, 0.054 * entry.Scale, $"{minutes / 60}°", entry.Color)
             <_placed X="signPlace.X" Y="signPlace.Y" Size="small"><ZodiacSymbol Sign="sign" Width="1" Height="1" Color="@_signColor(sign)" /></_placed>
@@ -137,6 +137,7 @@
     /// <summary>A planet or an axis with its degrees, at an angle of the wheel.</summary>
     private sealed record Entry(Planets? Planet, Cross? Axis, double Longitude, bool Retrograde, bool Outside, string Color, string Title)
     {
+        public Enum Item => Planet is { } planet ? planet : Axis!.Value;
         public double Angle { get; init; }
         public double Scale { get; init; } = 1;
 
@@ -172,8 +173,12 @@
             : new[] { Cross.Asc, Cross.Mc }.Where(axis => _houseBeginningAt(houses.Cross[axis]) is null)
                 .Select(axis => new Entry(null, axis, houses.Cross[axis], false, false, "black", axis == Cross.Asc ? "Ascendant" : "Midheaven"));
 
+        var otherAxes = ComparatorChart?.HousePositions is not { } others
+            ? []
+            : Axes.Select(axis => new Entry(null, axis, others.Cross[axis], false, true, _planetColor(true), _title(axis)));
+
         _entries = _arrange(_planets(Chart, false).Concat(axes), PlanetRim)
-            .Concat(ComparatorChart is null ? [] : _arrange(_planets(ComparatorChart, true), _rim))
+            .Concat(ComparatorChart is null ? [] : _arrange(_planets(ComparatorChart, true).Concat(otherAxes), _rim))
             .ToArray();
     }
 
@@ -230,6 +235,11 @@
         ? (int)AstrologyUtility.HouseOf(longitude, houses.HouseCusps) - 1
         : (int)(longitude / 30);
 
+    /// <summary>Where a planet or an axis stands. An axis of the chart that is a cusp has no entry of its own.</summary>
+    private double _angleOf(Enum item, bool outside)
+        => _entries.FirstOrDefault(e => e.Item.Equals(item) && e.Outside == outside)?.Angle
+           ?? 30 * _houseBeginningAt(_longitudeOf(Chart, item))!.Value;
+
     private int? _houseBeginningAt(double longitude)
         => Enumerable.Range(0, 12).Cast<int?>().FirstOrDefault(house => Math.Abs(AstrologyUtility.AngleDifference(_cusp(house!.Value), longitude)) < 0.01);
 
@@ -259,7 +269,8 @@
 
     private Task _click(Entry entry) => entry.Planet is { } planet
         ? _clickPlanet(planet, entry.Outside)
-        : OnClickCallback.InvokeAsync(entry.Axis!.Value);
+        // Nobody could tell an axis of the comparator chart from one of the chart.
+        : entry.Outside ? Task.CompletedTask : OnClickCallback.InvokeAsync(entry.Axis!.Value);
 
     private Task _clickHouse(int house)
         => Chart.HousePositions is null ? OnClickCallback.InvokeAsync((Zodiac)house) : OnClickCallback.InvokeAsync((Houses)(house + 1));

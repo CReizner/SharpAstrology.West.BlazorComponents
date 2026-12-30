@@ -128,11 +128,12 @@ else
 <!-- endregion -->
     
 <!-- region Planets -->
-@foreach (var (planet, (degree, radius)) in _placement)
+@foreach (var (item, (degree, radius)) in _placement)
 {
+    var planet = (Planets)item;
     var objectPosition = _getPoint(degree, radius);
     var linePosition = _getPoint(Chart.PositionOf(planet).Longitude, 1);
-    <_planet Planet="planet" Key="@_planetKey(planet, false)" Color="@_planetColor(false)" Title="@_title(Chart, planet)"
+    <_planet Planet="planet" Key="@_key(planet, false)" Color="@_planetColor(false)" Title="@_title(Chart, planet)"
              ImagePositionX="@objectPosition.x" ImagePositionY="@objectPosition.y"
              LinePositionX="@linePosition.x" LinePositionY="@linePosition.y"
              ShowRetrograde="Chart.MotionOf(planet) == Motion.Retrograde"
@@ -141,11 +142,18 @@ else
 @if (ComparatorChart is not null)
 {
     @* They come after the houses, whose transparent areas would keep the pointer from them. *@
-    foreach (var (planet, (degree, radius)) in _innerWheelPlacement.Concat(_outerWheelPlacement))
+    foreach (var (item, (degree, radius)) in _innerWheelPlacement.Concat(_outerWheelPlacement))
     {
         var objectPosition = _getPoint(degree, radius);
+        if (item is Cross axis)
+        {
+            var longitude = _longitudeOf(ComparatorChart, axis);
+            @_otherAxis(axis, objectPosition, (_getPoint(longitude, 0.85), _getPoint(longitude, 0.8)), (_getPoint(longitude, 0.6), _getPoint(longitude, 0.57)))
+            continue;
+        }
+        var planet = (Planets)item;
         var linePosition = _getPoint(ComparatorChart.PositionOf(planet).Longitude, 1);
-        <_planet Planet="planet" Key="@_planetKey(planet, true)" Color="@_planetColor(true)" Title="@_title(ComparatorChart, planet)"
+        <_planet Planet="planet" Key="@_key(planet, true)" Color="@_planetColor(true)" Title="@_title(ComparatorChart, planet)"
                  ImagePositionX="@objectPosition.x" ImagePositionY="@objectPosition.y"
                  LinePositionX="@linePosition.x" LinePositionY="@linePosition.y"
                  ShowRetrograde="ComparatorChart.MotionOf(planet) == Motion.Retrograde"
@@ -159,7 +167,7 @@ else
 {
     <g letter-spacing="initial" font-size="0.16%">
         <!-- Ascendant -->
-        <g @onclick="@(()=>OnClickCallback.InvokeAsync(Cross.Asc))" class="cross" fill="transparent">
+        <g @onclick="@(()=>OnClickCallback.InvokeAsync(Cross.Asc))" class="cross" data-planet="@_key(Cross.Asc, false)" fill="transparent">
             <text x="@(_outer ? "-1.31" : "-1.11")" y="-0.02" stroke-width="0.002" cursor="default">
                 ASC
             </text>
@@ -178,7 +186,7 @@ else
 
         <g transform=@($"rotate({S(_zero - Chart.HousePositions.Cross[Cross.Mc])})") fill="transparent">
             <!-- MC -->
-            <g @onclick="@(()=>OnClickCallback.InvokeAsync(Cross.Mc))" class="cross">
+            <g @onclick="@(()=>OnClickCallback.InvokeAsync(Cross.Mc))" class="cross" data-planet="@_key(Cross.Mc, false)">
                 <text x="@(_outer ? "1.27" : "1.07")" y="-0.02" stroke-width="0.002" cursor="default">
                     MC
                 </text>
@@ -204,8 +212,8 @@ else
 <!-- region Aspects -->
 @foreach (var (first, second, aspect) in _aspectPairs(_other is not null).Where(p => p.Aspect != Aspects.Conjunction))
 {
-    var pos1 = _getPoint(Chart.PositionOf(first).Longitude, 0.57);
-    var pos2 = _getPoint((_other ?? Chart).PositionOf(second).Longitude, 0.57);
+    var pos1 = _getPoint(_longitudeOf(Chart, first), 0.57);
+    var pos2 = _getPoint(_longitudeOf(_other ?? Chart, second), 0.57);
     @_drawAspect(pos1, pos2, 0.013, first, second, aspect)
 }
 <!-- endregion -->
@@ -217,9 +225,9 @@ else
     private double _zero;
     private bool _outer;
     private string _viewBox = "-1.2 -1.2 2.4 2.4";
-    private Dictionary<Planets, (double Degree, double Radius)> _placement = new();
-    private Dictionary<Planets, (double Degree, double Radius)> _innerWheelPlacement = new();
-    private Dictionary<Planets, (double Degree, double Radius)> _outerWheelPlacement = new();
+    private Dictionary<Enum, (double Degree, double Radius)> _placement = new();
+    private Dictionary<Enum, (double Degree, double Radius)> _innerWheelPlacement = new();
+    private Dictionary<Enum, (double Degree, double Radius)> _outerWheelPlacement = new();
     private string StrokeColor { get; set; } = "black";
     
     /// <summary>
@@ -260,8 +268,8 @@ else
         _innerWheelPlacement = _placeOther(WesternChartWheelOptions.Comparator == ShowOnInnerWheel, 0.9);
         _outerWheelPlacement = _placeOther(WesternChartWheelOptions.Comparator == ShowOnOuterWheel, 1.1);
 
-        Dictionary<Planets, (double, double)> _placeOther(bool shown, double track) => shown && ComparatorChart is not null
-            ? SymbolPlacement.Place(ComparatorChart, Chart.HousePositions, _zero, signStart, track, track + 0.1)
+        Dictionary<Enum, (double, double)> _placeOther(bool shown, double track) => shown && ComparatorChart is not null
+            ? SymbolPlacement.Place(ComparatorChart, Chart.HousePositions, _zero, signStart, track, track + 0.1, withAxes: true)
             : new();
 
         _outer = ShowOnOuterWheel != WesternChartWheelOptions.None;

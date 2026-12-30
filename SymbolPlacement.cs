@@ -46,6 +46,9 @@ internal static class SymbolPlacement
         [Planets.Earth] = [(0, 0, 0.51)]
     };
 
+    /// <summary>The two letters of an axis, as <c>WesternChartBase._otherAxis</c> writes them.</summary>
+    private static readonly (double X, double Y, double R)[] AxisOutline = [(-0.25, 0, 0.32), (0.25, 0, 0.32)];
+
     private static readonly (double X, double Y, double R)[] UnknownOutline = [(0, 0, 0.71)];
     private static readonly (double X, double Y, double R) RetrogradeMarker = (0.43, 0.44, 0.21);
 
@@ -62,7 +65,8 @@ internal static class SymbolPlacement
 
     private sealed class Symbol
     {
-        public required Planets Planet { get; init; }
+        /// <summary>A planet or an axis.</summary>
+        public required Enum Object { get; init; }
         public required double Longitude { get; init; }
         public required (double X, double Y, double R)[] Outline { get; init; }
         public required int House { get; init; }
@@ -80,13 +84,14 @@ internal static class SymbolPlacement
     /// <param name="firstTrack">The radius a planet uses when it has enough room.</param>
     /// <param name="secondTrack">The radius its neighbour moves to when they are too close.</param>
     /// <param name="numberRadius">The radius of the house numbers, or null when the ring has none.</param>
-    public static Dictionary<Planets, (double Degree, double Radius)> Place(AstrologyChart chart,
+    /// <param name="withAxes">Places the four axes of the chart among its planets, when it has houses.</param>
+    public static Dictionary<Enum, (double Degree, double Radius)> Place(AstrologyChart chart,
         HousePosition? houses, double zero, double signStart, double firstTrack, double secondTrack,
-        double? numberRadius = null)
+        double? numberRadius = null, bool withAxes = false)
     {
         double Radius(Symbol s) => s.OnSecondTrack ? secondTrack : firstTrack;
 
-        var symbols = _symbols(chart, houses, signStart);
+        var symbols = _symbols(chart, houses, signStart, withAxes);
         if (symbols.Length == 0) return new();
 
         var close = new bool[symbols.Length + 1];
@@ -96,7 +101,7 @@ internal static class SymbolPlacement
 
         // Close neighbours alternate between the tracks. Which track a group begins with decides
         // how well it fits between its borders, so both ways are tried and the better one is kept.
-        var best = (Crowding: double.PositiveInfinity, Placement: new Dictionary<Planets, (double, double)>());
+        var best = (Crowding: double.PositiveInfinity, Placement: new Dictionary<Enum, (double, double)>());
         foreach (var beginOnSecond in new[] { false, true })
         {
             for (var i = 0; i < symbols.Length; i++)
@@ -120,29 +125,33 @@ internal static class SymbolPlacement
             }
 
             if (crowding >= best.Crowding) continue;
-            best = (crowding, symbols.ToDictionary(s => s.Planet, s => ((s.Degree % 360 + 360) % 360, Radius(s))));
+            best = (crowding, symbols.ToDictionary(s => s.Object, s => ((s.Degree % 360 + 360) % 360, Radius(s))));
             if (crowding == 0) break;
         }
         return best.Placement;
     }
 
     /// <summary>The symbols in the order of the zodiac, starting behind the widest gap of the ring.</summary>
-    private static Symbol[] _symbols(AstrologyChart chart, HousePosition? houses, double signStart)
+    private static Symbol[] _symbols(AstrologyChart chart, HousePosition? houses, double signStart, bool withAxes)
     {
         static double Forward(double from, double to) => ((to - from) % 360 + 360) % 360;
 
-        var planets = chart.SupportedObjects.OrderBy(p => chart.PositionOf(p).Longitude).ToArray();
-        var n = planets.Length;
+        var axes = withAxes && chart.HousePositions is { } own
+            ? WesternChartBase.Axes.Select(axis => (Object: (Enum)axis, Longitude: own.Cross[axis]))
+            : [];
+        var objects = chart.SupportedObjects.Select(p => (Object: (Enum)p, chart.PositionOf(p).Longitude))
+            .Concat(axes).OrderBy(o => o.Longitude).ToArray();
+        var n = objects.Length;
         if (n == 0) return [];
-        double Longitude(int i) => chart.PositionOf(planets[i % n]).Longitude + i / n * 360;
+        double Longitude(int i) => objects[i % n].Longitude + i / n * 360;
         var start = Enumerable.Range(1, n).MaxBy(i => Longitude(i) - Longitude(i - 1));
 
         return Enumerable.Range(start, n).Select(i =>
         {
-            var planet = planets[i % n];
+            var item = objects[i % n].Object;
             var longitude = Longitude(i);
-            var retrograde = chart.MotionOf(planet) == Motion.Retrograde && planet is not (Planets.NorthNode or Planets.SouthNode);
-            var outline = Outlines.GetValueOrDefault(planet, UnknownOutline);
+            var retrograde = item is Planets and not (Planets.NorthNode or Planets.SouthNode) && chart.MotionOf((Planets)item) == Motion.Retrograde;
+            var outline = item is Planets planet ? Outlines.GetValueOrDefault(planet, UnknownOutline) : AxisOutline;
 
             var cusps = houses?.HouseCusps;
             double Cusp(int house) => cusps![(Houses)(house % 12 + 1)];
@@ -150,7 +159,7 @@ internal static class SymbolPlacement
 
             return new Symbol
             {
-                Planet = planet, Longitude = longitude, Degree = longitude, House = house,
+                Object = item, Longitude = longitude, Degree = longitude, House = house,
                 Outline = retrograde ? [.. outline, RetrogradeMarker] : outline,
                 ToHouseStart = house < 0 ? double.PositiveInfinity : Forward(Cusp(house), longitude),
                 ToHouseEnd = house < 0 ? double.PositiveInfinity : Forward(longitude, Cusp(house + 1)),

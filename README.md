@@ -144,6 +144,14 @@ Every type takes a `ComparatorChart`, for transits or for a second person. `Euro
 to `WesternChartWheelOptions.Comparator`. The other types draw it in a ring of its own whenever there is one.
 `ShowAspectsToOther` shows the aspects between the two charts.
 
+A second chart that was calculated for a place has a cross of its own. `AC`, `MC`, `DC` and `IC` then stand among its
+planets and in their color. Strong marks show the exact degrees, and in `American` they are written. A chart without a
+place, such as a transit, has no cross. A click on this cross reports nothing.
+
+`ShowAspectsToAxes` adds the aspects of the planets to the ascendant and the midheaven. Between two charts these are the
+axes of each chart with the planets of the other one. An axis has no orbit, so the one of the planet decides. The
+descendant and the IC are always opposite, and their aspects would only repeat the others.
+
 ## Can I change the colors?
 `StyleOptions` takes a `WesternAstrologyChartStyleOptions` and works for every type. It holds the colors of the planets of
 both charts, of the signs per element, of the aspects, and the colors an element takes while the pointer rests on it.
@@ -168,7 +176,8 @@ second chart separately. Without it `OnClickCallback` reports them too, and noth
 
 The markup names the planets as well, so a page can style them. `data-planet` holds the name of a planet, for example
 `Sun`. While `ShowAspectsToOther` is set, the planets of the second chart carry one too, for example `other-Sun`.
-`data-planets` holds the two names an aspect connects.
+`data-planets` holds the two names an aspect connects. With `ShowAspectsToAxes` the ascendant and the midheaven are named
+in the same way, as `Asc` and `Mc`.
 
 ## Where does the wheel draw the planets?
 In the house and in the sign they stand in. The ticks on the scale mark the exact degrees. A symbol
@@ -254,7 +263,7 @@ wrong by an ayanamsa. The component checks this and throws.
     {
         using var eph = EphService.CreateContext();
         chart = new AstrologyChart(new DateTime(1988, 9, 4, 1, 15, 0, DateTimeKind.Utc), eph, 51.0, 11.0);
-        chartComparator = new AstrologyChart(new DateTime(1990, 2, 6, 22, 50, 0, DateTimeKind.Utc), eph);
+        chartComparator = new AstrologyChart(new DateTime(1990, 2, 6, 22, 50, 0, DateTimeKind.Utc), eph, 48.0, 8.0);
     }
 }
 ```

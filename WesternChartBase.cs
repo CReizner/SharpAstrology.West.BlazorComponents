@@ -10,6 +10,14 @@ namespace SharpAstrology.BlazorComponents;
 /// <summary>What all western charts have in common, whichever way they are drawn.</summary>
 public abstract class WesternChartBase : ComponentBase
 {
+    /// <summary>The four ends of the cross, without the vertex.</summary>
+    internal static readonly Cross[] Axes = [Cross.Asc, Cross.Ic, Cross.Dc, Cross.Mc];
+
+    /// <summary>
+    /// The axes that can have aspects. The other two are always opposite, so theirs would only repeat them.
+    /// </summary>
+    private static readonly Cross[] AxesWithAspects = [Cross.Asc, Cross.Mc];
+
     private Dictionary<Planets, Dictionary<Planets, Aspects>> _aspects = new();
     private Dictionary<Planets, Dictionary<Planets, Aspects>>? _aspectsToOther;
 
@@ -41,12 +49,18 @@ public abstract class WesternChartBase : ComponentBase
 
     /// <summary>
     /// An optional second chart, for transits or for a second person. It has to stand in the same
-    /// zodiac as <see cref="Chart"/>.
+    /// zodiac as <see cref="Chart"/>. When it has houses, its axes are drawn among its planets.
     /// </summary>
     [Parameter] public AstrologyChart? ComparatorChart { get; set; }
 
     /// <summary>Shows the aspects between the two charts instead of those within <see cref="Chart"/>.</summary>
     [Parameter] public bool ShowAspectsToOther { get; set; }
+
+    /// <summary>
+    /// Shows the aspects of the planets to the ascendant and the midheaven as well. Between two charts
+    /// these are the axes of each chart with the planets of the other one. The orbit of the planet decides.
+    /// </summary>
+    [Parameter] public bool ShowAspectsToAxes { get; set; }
 
     protected override void OnParametersSet()
     {
@@ -75,22 +89,27 @@ public abstract class WesternChartBase : ComponentBase
     private protected virtual AstrologyChart? _other => ShowAspectsToOther ? ComparatorChart : null;
 
     /// <summary>
-    /// The name a planet has in the markup, so that pointing at it finds its aspects. A planet of the
-    /// comparator chart only has one while the aspects to it are shown. Otherwise pointing at it
-    /// would dim lines that have nothing to do with it.
+    /// The name a planet or an axis has in the markup, so that pointing at it finds its aspects. One of
+    /// the comparator chart only has a name while the aspects to it are shown, and an axis only while it
+    /// can have aspects. Otherwise pointing at it would dim lines that have nothing to do with it.
     /// </summary>
-    private protected string? _planetKey(Planets planet, bool ofComparator)
-        => !ofComparator ? $"{planet}" : _other is null ? null : $"other-{planet}";
+    private protected string? _key(Enum item, bool ofComparator)
+        => item is Cross axis && !(ShowAspectsToAxes && AxesWithAspects.Contains(axis)) ? null
+            : !ofComparator ? $"{item}" : _other is null ? null : $"other-{item}";
 
-    /// <summary>The names of the two planets an aspect connects. See <see cref="_planetKey"/>.</summary>
-    private protected string _aspectKeys(Planets first, Planets second)
-        => $"{_planetKey(first, false)} {_planetKey(second, _other is not null)}";
+    /// <summary>The names of the two ends of an aspect. See <see cref="_key"/>.</summary>
+    private protected string _aspectKeys(Enum first, Enum second)
+        => $"{_key(first, false)} {_key(second, _other is not null)}";
+
+    private protected static double _longitudeOf(AstrologyChart chart, Enum item)
+        => item is Cross axis ? chart.HousePositions!.Cross[axis] : chart.PositionOf((Planets)item).Longitude;
 
     /// <summary>
-    /// The included aspects, each pair once. The second object belongs to the comparator chart when
-    /// <paramref name="toOther"/> is set. The nodes are always opposite, so their aspect says nothing.
+    /// The included aspects, each pair once. Both ends are planets, or one is an axis. The second one
+    /// belongs to the comparator chart when <paramref name="toOther"/> is set. The nodes are always
+    /// opposite, so their aspect says nothing.
     /// </summary>
-    private protected IEnumerable<(Planets First, Planets Second, Aspects Aspect)> _aspectPairs(bool toOther)
+    private protected IEnumerable<(Enum First, Enum Second, Aspects Aspect)> _aspectPairs(bool toOther)
     {
         var table = toOther ? _aspectsToOther ?? new() : _aspects;
         var done = new HashSet<Planets>();
@@ -105,21 +124,49 @@ public abstract class WesternChartBase : ComponentBase
                 yield return (first, second, aspect);
             }
         }
+
+        if (!ShowAspectsToAxes) yield break;
+        var other = toOther ? ComparatorChart! : Chart;
+        foreach (var axis in AxesWithAspects)
+        {
+            foreach (var (planet, aspect) in _aspectsTo(axis, other, Chart)) yield return (planet, axis, aspect);
+            if (!toOther) continue;
+            foreach (var (planet, aspect) in _aspectsTo(axis, Chart, other)) yield return (axis, planet, aspect);
+        }
     }
+
+    private IEnumerable<(Planets Planet, Aspects Aspect)> _aspectsTo(Cross axis, AstrologyChart ofAxis, AstrologyChart ofPlanets)
+        => ofAxis.HousePositions is null
+            ? []
+            : ofPlanets.SupportedObjects.Select(planet => (planet, Aspect: ofPlanets.AspectBetween(planet, ofAxis, axis, Orbits)))
+                .Where(found => found.Aspect != Aspects.None && IncludeAspects.Contains(found.Aspect));
 
     /// <summary>
     /// What the browser shows while the pointer rests on a planet. The symbol may stand beside its
     /// exact degree, so the degree is given here.
     /// </summary>
     private protected string _title(AstrologyChart chart, Planets planet)
+        => _title($"{planet}", chart.PositionOf(planet).Longitude, chart.MotionOf(planet) == Motion.Retrograde ? " R" : "");
+
+    /// <summary>The same for an axis of the comparator chart. The house is one of <see cref="Chart"/>, as for its planets.</summary>
+    private protected string _title(Cross axis) => _title(axis.ToName(), ComparatorChart!.HousePositions!.Cross[axis], "");
+
+    private string _title(string name, double longitude, string retrograde)
     {
-        var minutes = (int)(chart.PositionOf(planet).Longitude % 30 * 60);
+        var minutes = (int)(longitude % 30 * 60);
         var house = Chart.HousePositions is null
             ? ""
-            : $", house {(int)AstrologyUtility.HouseOf(chart.PositionOf(planet).Longitude, Chart.HousePositions.HouseCusps)}";
-        var retrograde = chart.MotionOf(planet) == Motion.Retrograde ? " R" : "";
-        return $"{planet} {minutes / 60}°{minutes % 60:00}' {chart.SignOf(planet)}{retrograde}{house}";
+            : $", house {(int)AstrologyUtility.HouseOf(longitude, Chart.HousePositions.HouseCusps)}";
+        return $"{name} {minutes / 60}°{minutes % 60:00}' {AstrologyUtility.ZodiacSignOf(longitude)}{retrograde}{house}";
     }
+
+    private protected static string _shortName(Cross axis) => axis switch
+    {
+        Cross.Asc => "AC",
+        Cross.Ic => "IC",
+        Cross.Dc => "DC",
+        _ => "MC"
+    };
 
     /// <summary>
     /// The way along the zodiac from the first of two aspected planets to the second, on the shorter
@@ -163,7 +210,7 @@ public abstract class WesternChartBase : ComponentBase
     /// </summary>
     /// <param name="width">The ellipse covers as much area as a line of this width.</param>
     private protected RenderFragment _drawAspect((double X, double Y) from, (double X, double Y) to, double width,
-        Planets first, Planets second, Aspects aspect) => builder =>
+        Enum first, Enum second, Aspects aspect) => builder =>
     {
         var (dx, dy) = (to.X - from.X, to.Y - from.Y);
         var (x, y) = (S((from.X + to.X) / 2), S((from.Y + to.Y) / 2));
@@ -179,6 +226,36 @@ public abstract class WesternChartBase : ComponentBase
         builder.AddAttribute(9, "fill-opacity", "0.7");
         builder.AddAttribute(10, "stroke", "none");
         builder.AddAttribute(11, "onclick", EventCallback.Factory.Create(this, () => OnClickCallback.InvokeAsync(aspect)));
+        builder.CloseElement();
+    };
+
+    /// <summary>
+    /// Draws an axis of the comparator chart. Its name stands among the planets of that chart and may
+    /// give way to them, the marks show the exact degree.
+    /// </summary>
+    /// <remarks>A click reports nothing, because nobody could tell it from the axes of <see cref="Chart"/>.</remarks>
+    private protected RenderFragment _otherAxis(Cross axis, (double X, double Y) name,
+        params ((double X, double Y) From, (double X, double Y) To)[] marks) => builder =>
+    {
+        var color = _planetColor(true);
+        builder.OpenElement(0, "g");
+        builder.AddAttribute(1, "class", "comparator-axis");
+        builder.AddAttribute(2, "data-planet", _key(axis, true));
+        builder.AddAttribute(3, "stroke", color);
+        builder.OpenElement(4, "title");
+        builder.AddContent(5, _title(axis));
+        builder.CloseElement();
+        builder.AddContent(6, _write(name, 0.055, _shortName(axis), color));
+        foreach (var (from, to) in marks)
+        {
+            builder.OpenElement(7, "line");
+            builder.AddAttribute(8, "x1", S(from.X));
+            builder.AddAttribute(9, "y1", S(from.Y));
+            builder.AddAttribute(10, "x2", S(to.X));
+            builder.AddAttribute(11, "y2", S(to.Y));
+            builder.AddAttribute(12, "stroke-width", "0.014");
+            builder.CloseElement();
+        }
         builder.CloseElement();
     };
 

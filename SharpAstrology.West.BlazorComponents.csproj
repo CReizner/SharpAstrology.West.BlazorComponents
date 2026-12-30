@@ -32,7 +32,7 @@
     </ItemGroup>
 
     <PropertyGroup>
-        <SharpAstrologyWestVersion>[0.2.0,)</SharpAstrologyWestVersion>
+        <SharpAstrologyWestVersion>[0.3.0,)</SharpAstrologyWestVersion>
         <SharpAstrologySymbolsBlazorComponentsVersion>[0.2.0,)</SharpAstrologySymbolsBlazorComponentsVersion>
     </PropertyGroup>
 
