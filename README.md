@@ -126,8 +126,32 @@ builder.Services.AddSingleton<SwissEphemeridesService>();
 ```
 ![Chart with defined orbits](.github_assets/astrology_chart_orbits.png)
 
+## Which chart types are there?
+`WesternChart` draws the same chart in four common styles. `Type` chooses one, and the other parameters stay the same.
+
+```razor
+<WesternChart Chart="chart" Type="WesternChartTypes.American"/>
+```
+
+| Type | Drawing | Component |
+|:--|:--|:--|
+| `European` | The zodiac to scale around the wheel, with houses of different widths | `WesternAstrologyChart` |
+| `American` | Twelve houses of the same width, with degree and sign written at every cusp and planet | `WesternAmericanChart` |
+| `French` | The zodiac to scale, with the houses inside and the planets outside of it | `WesternFrenchChart` |
+| `Huber` | Large signs and the figure of the aspects, with the cusps marked outside. Meant for houses of Koch | `WesternHuberChart` |
+
+Every type takes a `ComparatorChart`, for transits or for a second person. `European` draws it in the ring that is set
+to `WesternChartWheelOptions.Comparator`. The other types draw it in a ring of its own whenever there is one.
+`ShowAspectsToOther` shows the aspects between the two charts.
+
+## Where does the wheel draw the planets?
+In the house and in the sign they stand in. The ticks on the scale mark the exact degrees. A symbol
+moves away from its tick when it would otherwise cover another symbol or a house line. It leaves its
+sign, and in the last resort its house, only when there is no room for all symbols. Point at a planet
+to see its degree, sign and house.
+
 ## Which zodiac does the wheel use?
-Both, and the chart decides which one needs no turning. The planets are always drawn at the
+Both, and the chart decides which one needs no turning. The planets always follow the
 longitudes of the chart. `ShowOnInnerWheel` and `ShowOnOuterWheel` decide which zodiac a ring shows,
 and a ring that is not the zodiac of the chart is turned by the ayanamsa.
 

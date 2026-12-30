@@ -1,0 +1,134 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Components;
+using SharpAstrology.DataModels;
+using SharpAstrology.Enums;
+using SharpAstrology.ExtensionMethods;
+using SharpAstrology.Utility;
+
+namespace SharpAstrology.BlazorComponents;
+
+/// <summary>What all western charts have in common, whichever way they are drawn.</summary>
+public abstract class WesternChartBase : ComponentBase
+{
+    private Dictionary<Planets, Dictionary<Planets, Aspects>> _aspects = new();
+    private Dictionary<Planets, Dictionary<Planets, Aspects>>? _aspectsToOther;
+
+    [Parameter] public string Width { get; set; } = "100%";
+
+    [Parameter] public IEnumerable<Aspects> IncludeAspects { get; set; } =
+        [Aspects.Conjunction, Aspects.Opposition, Aspects.Sextile, Aspects.Square, Aspects.Trine];
+
+    /// <summary>Tells what was clicked, a planet, a sign, a house, an axis or an aspect.</summary>
+    [Parameter] public EventCallback<Enum> OnClickCallback { get; set; }
+
+    [Parameter] public Dictionary<Aspects, Dictionary<Planets, int>> Orbits { get; set; }
+        = OrbitBuilder.WithWesternDefaultOrbits().Build();
+
+    /// <summary>
+    /// The chart to be drawn. Its planets are drawn in their houses and signs, whichever zodiac the
+    /// chart stands in.
+    /// </summary>
+    [EditorRequired][Parameter] public AstrologyChart Chart { get; set; } = null!;
+
+    /// <summary>
+    /// An optional second chart, for transits or for a second person. It has to stand in the same
+    /// zodiac as <see cref="Chart"/>.
+    /// </summary>
+    [Parameter] public AstrologyChart? ComparatorChart { get; set; }
+
+    /// <summary>Shows the aspects between the two charts instead of those within <see cref="Chart"/>.</summary>
+    [Parameter] public bool ShowAspectsToOther { get; set; }
+
+    private protected WesternAstrologyChartStyleOptions ChartStyleOptions { get; } = new();
+
+    protected override void OnParametersSet()
+    {
+        // Blazor sets the parameters in an arbitrary order and calls this method
+        // afterwards. Everything derived belongs here and not in a setter.
+        if (Chart is null) throw new InvalidOperationException($"{nameof(Chart)} is required.");
+
+        // Both sets of planets are drawn on one wheel and the aspects between them are angles
+        // between their longitudes. Two zodiacs would put them an ayanamsa apart and every aspect
+        // would be wrong by that amount.
+        if (ComparatorChart is not null && ComparatorChart.CalculationMode != Chart.CalculationMode)
+        {
+            throw new InvalidOperationException(
+                $"{nameof(Chart)} was calculated as {Chart.CalculationMode} and "
+                + $"{nameof(ComparatorChart)} as {ComparatorChart.CalculationMode}. Both charts have "
+                + "to stand in the same zodiac, so build them with the same EphCalculationMode.");
+        }
+
+        _aspects = Chart.CalculateAspects(Orbits);
+        _aspectsToOther = ComparatorChart is null
+            ? null
+            : Chart.AspectsBetween(ComparatorChart, Orbits);
+    }
+
+    /// <summary>
+    /// The included aspects, each pair once. The second object belongs to the comparator chart when
+    /// <paramref name="toOther"/> is set. The nodes are always opposite, so their aspect says nothing.
+    /// </summary>
+    private protected IEnumerable<(Planets First, Planets Second, Aspects Aspect)> _aspectPairs(bool toOther)
+    {
+        var table = toOther ? _aspectsToOther ?? new() : _aspects;
+        var done = new HashSet<Planets>();
+        foreach (var (first, row) in table)
+        {
+            done.Add(first);
+            foreach (var (second, aspect) in row)
+            {
+                if (aspect == Aspects.None || !IncludeAspects.Contains(aspect)) continue;
+                if (!toOther && (done.Contains(second)
+                    || (first, second) is (Planets.NorthNode, Planets.SouthNode) or (Planets.SouthNode, Planets.NorthNode))) continue;
+                yield return (first, second, aspect);
+            }
+        }
+    }
+
+    /// <summary>
+    /// What the browser shows while the pointer rests on a planet. The symbol may stand beside its
+    /// exact degree, so the degree is given here.
+    /// </summary>
+    private protected string _title(AstrologyChart chart, Planets planet)
+    {
+        var minutes = (int)(chart.PositionOf(planet).Longitude % 30 * 60);
+        var house = Chart.HousePositions is null
+            ? ""
+            : $", house {(int)AstrologyUtility.HouseOf(chart.PositionOf(planet).Longitude, Chart.HousePositions.HouseCusps)}";
+        var retrograde = chart.MotionOf(planet) == Motion.Retrograde ? " R" : "";
+        return $"{planet} {minutes / 60}°{minutes % 60:00}' {chart.SignOf(planet)}{retrograde}{house}";
+    }
+
+    /// <summary>
+    /// The way along the zodiac from the first of two aspected planets to the second, on the shorter
+    /// side. The arc of a conjunction follows it.
+    /// </summary>
+    private protected static (double From, double To) _shortArc(double first, double second)
+        => AstrologyUtility.AngleDifference(second, first) >= 0 ? (first, second) : (second, first);
+
+    /// <summary>The color of a sign by its element. The signs repeat fire, earth, air and water.</summary>
+    private protected string _signColor(Zodiac sign) => ((int)sign % 4) switch
+    {
+        0 => ChartStyleOptions.ColorFireSign,
+        1 => ChartStyleOptions.ColorEarthSign,
+        2 => ChartStyleOptions.ColorAirSign,
+        _ => ChartStyleOptions.ColorWaterSign
+    };
+
+    /// <summary>Writes a text with its middle at a point of the drawing.</summary>
+    private protected static RenderFragment _write((double X, double Y) point, double size, string text, string color = "black") => builder =>
+    {
+        builder.OpenElement(0, "text");
+        builder.AddAttribute(1, "x", S(point.X));
+        builder.AddAttribute(2, "y", S(point.Y + size * 0.36));
+        builder.AddAttribute(3, "style", _text(size, color));
+        builder.AddContent(4, text);
+        builder.CloseElement();
+    };
+
+    // The size is given in the units of the drawing. A percentage would follow the font size of the page.
+    private protected static string _text(double size, string color)
+        => $"font-size: {S(size)}px; font-family: Arial, sans-serif; letter-spacing: initial; text-anchor: middle; fill: {color}; stroke: none; cursor: default;";
+
+    private protected static string S(double value) => value.ToString(CultureInfo.InvariantCulture);
+}

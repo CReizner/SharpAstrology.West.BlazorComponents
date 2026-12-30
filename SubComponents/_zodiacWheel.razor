@@ -20,8 +20,9 @@
         <!-- Sign Symbol -->
         <g transform="translate(-@a -@a)
                       rotate(75  @a @a)
-                      translate(0 -@S(RelativeInnerRadius + _signWidth / 2 + 0.03))">
-            <ZodiacSymbol Width="@S(_signWidth)" Height="@S(_signWidth)" Sign="@sign" Color="@SignColorMap[sign]"/>
+                      translate(0 -@S(RelativeInnerRadius + _signWidth / 2 + 0.03))
+                      scale(@S(_signWidth))">
+            <ZodiacSymbol Width="1" Height="1" Sign="@sign" Color="@SignColorMap[sign]"/>
         </g>
     </g>
 }

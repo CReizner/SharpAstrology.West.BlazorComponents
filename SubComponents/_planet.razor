@@ -8,11 +8,12 @@
 </style>
 
 <g class="planet" stroke="@Color" @onclick="()=>OnClickCallback.InvokeAsync(Planet)">
-    <g transform="translate(-0.04 -0.04)">
-        <PlanetSymbol Planet="@Planet" Color="@Color" 
-                      RelativeX="@S(ImagePositionX)" RelativeY="@S(ImagePositionY)"
-                      Width="0.08" Height="0.08" Class="planet" ShowRetrograde="ShowRetrograde"/>
-    </g>
+    <title>@Title</title>
+    @* The strokes alone are too thin to point at. *@
+    <rect x="@S(ImagePositionX - 0.04)" y="@S(ImagePositionY - 0.04)" width="0.08" height="0.08" fill="transparent" stroke="none" />
+    <_placed X="ImagePositionX" Y="ImagePositionY" Size="0.08">
+        <PlanetSymbol Planet="@Planet" Color="@Color" Width="1" Height="1" Class="planet" ShowRetrograde="ShowRetrograde"/>
+    </_placed>
     <line x1="@S(LinePositionX * 0.85)"
           y1="@S(LinePositionY * 0.85)" 
           x2="@S(LinePositionX * 0.80)" 
@@ -27,6 +28,7 @@
 @code {
     [Parameter] public EventCallback<Planets> OnClickCallback { get; set; }
     [Parameter] public Planets Planet { get; set; }
+    [Parameter] public string Title { get; set; } = "";
     [Parameter] public double ImagePositionX { get; set; }
     [Parameter] public double ImagePositionY { get; set; }
     [Parameter] public double LinePositionX { get; set; }

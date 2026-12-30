@@ -1,0 +1,16 @@
+@using System.Globalization
+
+@* Puts a symbol with its middle at a point of the drawing. The symbol itself is drawn with a width and
+   a height of 1. Its own x and y would be wrong here: Firefox cuts the position and the size of an
+   embedded svg down to 1/60 of a unit, and a whole chart is only about two units wide. A transform
+   is exact in every browser. *@
+<g transform=@($"translate({S(X - Size / 2)} {S(Y - Size / 2)}) scale({S(Size)})")>@ChildContent</g>
+
+@code {
+    [EditorRequired][Parameter] public double X { get; set; }
+    [EditorRequired][Parameter] public double Y { get; set; }
+    [EditorRequired][Parameter] public double Size { get; set; }
+    [EditorRequired][Parameter] public RenderFragment ChildContent { get; set; } = null!;
+
+    private static string S(double value) => value.ToString(CultureInfo.InvariantCulture);
+}

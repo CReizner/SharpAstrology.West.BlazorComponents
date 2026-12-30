@@ -1,0 +1,268 @@
+@using SharpAstrology.BlazorComponents.SubComponents
+@using SharpAstrology.DataModels
+@using SharpAstrology.Enums
+@using SharpAstrology.Utility
+@inherits WesternChartBase
+
+@* The Anglo-American wheel. All houses are drawn with the same width and there is no zodiac, so the
+   sign and the degree are written at every cusp and at every planet. A sign that holds no cusp is
+   written between the two cusps around it. *@
+
+<_chartStyles ChartStyleOptions="ChartStyleOptions" />
+
+<svg width="@Width" viewBox="@($"{S(-_size)} {S(-_size)} {S(2 * _size)} {S(2 * _size)}")" stroke-width="0.008" stroke="black" fill="transparent" class="sharp-astrology-chart">
+
+    <!-- region Houses -->
+    @for (var i = 0; i < 12; i++)
+    {
+        var house = i;
+        var from = _point(30 * house, _rim);
+        var to = _point(30 * house + 30, _rim);
+        <g class="house" @onclick="() => _clickHouse(house)">
+            <path d="M 0 0 L @S(from.X) @S(from.Y) A @S(_rim) @S(_rim) 0 0 0 @S(to.X) @S(to.Y) Z" fill="transparent" fill-opacity="0.4" stroke="none" />
+        </g>
+        var start = _point(30 * house, HouseRing);
+        <line x1="@S(start.X)" y1="@S(start.Y)" x2="@S(from.X)" y2="@S(from.Y)" stroke-width="@(house % 3 == 0 && Chart.HousePositions is not null ? "0.014" : "0.005")" />
+        var inner = _point(30 * house, Centre);
+        <line x1="@S(inner.X)" y1="@S(inner.Y)" x2="@S(start.X)" y2="@S(start.Y)" stroke-width="0.005" />
+        @if (Chart.HousePositions is not null)
+        {
+            var number = _point(30 * house + 15, (Centre + HouseRing) / 2);
+            <g><text x="@S(number.X)" y="@S(number.Y + 0.017)" style="@_text(0.048, "gray")">@(house + 1)</text></g>
+        }
+    }
+    <circle r="@S(Centre)" stroke-width="0.005" />
+    <circle r="@S(HouseRing)" stroke-width="0.005" />
+    @if (ComparatorChart is not null)
+    {
+        <circle r="@S(PlanetRim)" stroke-width="0.005" />
+    }
+    <circle r="@S(_rim)" />
+    <circle r="@S(_rim + LabelRing)" />
+    <!-- endregion -->
+
+    <!-- region Cusps -->
+    @for (var i = 0; i < 12; i++)
+    {
+        var house = i;
+        var cusp = _cusp(house);
+        var sign = (Zodiac)(int)(cusp / 30);
+        var minutes = (int)(cusp % 30 * 60);
+        // The three parts stand side by side along the ring, and read from the left or from the top.
+        var (degreeAt, minutesAt) = _inReadingOrder(30 * house);
+        var middle = _rim + LabelRing / 2;
+        var place = _point(30 * house, middle);
+        <g class="cross" @onclick="() => _clickHouse(house)">
+            <title>@(Chart.HousePositions is null ? "" : $"House {house + 1} ")@(minutes / 60)°@($"{minutes % 60:00}")' @sign</title>
+            <circle cx="@S(place.X)" cy="@S(place.Y)" r="0.05" stroke="none" />
+            <_placed X="place.X" Y="place.Y" Size="0.075"><ZodiacSymbol Sign="sign" Width="1" Height="1" Color="@_signColor(sign)" /></_placed>
+            @if (Chart.HousePositions is not null)
+            {
+                @_writeAt(degreeAt, middle, 0.052, $"{minutes / 60}°")
+                @_writeAt(minutesAt, middle, 0.042, $"{minutes % 60:00}'")
+            }
+        </g>
+        @foreach (var (hidden, at) in _signsWithoutCusp(house))
+        {
+            var between = _point(at, middle);
+            <g @onclick="() => OnClickCallback.InvokeAsync(hidden)">
+                <title>@hidden</title>
+                <_placed X="between.X" Y="between.Y" Size="0.065"><ZodiacSymbol Sign="hidden" Width="1" Height="1" Color="@_signColor(hidden)" /></_placed>
+            </g>
+        }
+    }
+    @if (Chart.HousePositions is { } houses)
+    {
+        @foreach (var (axis, name) in new[] { (Cross.Asc, "ASC"), (Cross.Mc, "MC"), (Cross.Dc, "DC"), (Cross.Ic, "IC") })
+        {
+            // In most house systems the axes are cusps. Otherwise they stand among the planets.
+            if (_houseBeginningAt(houses.Cross[axis]) is not { } house) continue;
+            var label = _point(30 * house, _rim + LabelRing + 0.055);
+            <g class="cross" @onclick="() => OnClickCallback.InvokeAsync(axis)">
+                <text x="@S(label.X)" y="@S(label.Y + 0.016)" style="@_text(0.046, "black")">@name</text>
+            </g>
+        }
+    }
+    <!-- endregion -->
+
+    <!-- region Aspects -->
+    @foreach (var (first, second, aspect) in _aspectPairs(_other is not null).Where(p => p.Aspect != Aspects.Conjunction))
+    {
+        var from = _point(_entries.First(e => e.Planet == first && !e.Outside).Angle, Centre);
+        var to = _point(_entries.First(e => e.Planet == second && e.Outside == _other is not null).Angle, Centre);
+        <line x1="@S(from.X)" y1="@S(from.Y)" x2="@S(to.X)" y2="@S(to.Y)" class="aspect" stroke-width="0.01" stroke-opacity="0.7"
+              stroke="@ChartStyleOptions.AspectsColorMap[aspect]" @onclick="() => OnClickCallback.InvokeAsync(aspect)" />
+    }
+    <!-- endregion -->
+
+    <!-- region Planets -->
+    @foreach (var entry in _entries)
+    {
+        var top = (entry.Outside ? _rim : PlanetRim) - (entry.InSecondRow ? SecondRow : 0);
+        var minutes = (int)(entry.Longitude % 30 * 60);
+        var sign = (Zodiac)(int)(entry.Longitude / 30);
+        var (symbolAt, degreeAt, signAt) = entry.Short ? (0.048, 0.114, 0.172) : (0.055, 0.142, 0.225);
+        var symbol = _point(entry.Angle, top - symbolAt);
+        var signPlace = _point(entry.Angle, top - signAt);
+        var (glyph, small) = (0.078 * entry.Scale, 0.056 * entry.Scale);
+        <g class="planet" stroke="@entry.Color" @onclick="() => _click(entry)">
+            <title>@entry.Title</title>
+            @* The strokes alone are too thin to point at. *@
+            <rect x="@S(symbol.X - glyph / 2)" y="@S(symbol.Y - glyph / 2)" width="@S(glyph)" height="@S(glyph)" fill="transparent" stroke="none" />
+            @if (entry.Planet is { } planet)
+            {
+                <_placed X="symbol.X" Y="symbol.Y" Size="glyph">
+                    <PlanetSymbol Planet="planet" Color="@entry.Color" Width="1" Height="1" ShowRetrograde="entry.Retrograde && entry.Short" />
+                </_placed>
+            }
+            else
+            {
+                @_writeAt(entry.Angle, top - symbolAt, 0.055 * entry.Scale, entry.Axis == Cross.Asc ? "AC" : "MC")
+            }
+            @_writeAt(entry.Angle, top - degreeAt, 0.054 * entry.Scale, $"{minutes / 60}°", entry.Color)
+            <_placed X="signPlace.X" Y="signPlace.Y" Size="small"><ZodiacSymbol Sign="sign" Width="1" Height="1" Color="@_signColor(sign)" /></_placed>
+            @if (!entry.Short)
+            {
+                @_writeAt(entry.Angle, top - 0.295, 0.04 * entry.Scale, $"{minutes % 60:00}'", entry.Color)
+                @if (entry.Retrograde)
+                {
+                    @_writeAt(entry.Angle, top - 0.35, 0.036 * entry.Scale, "R", entry.Color)
+                }
+            }
+        </g>
+    }
+    <!-- endregion -->
+</svg>
+
+@code {
+    /// <summary>A planet or an axis with its degrees, at an angle of the wheel.</summary>
+    private sealed record Entry(Planets? Planet, Cross? Axis, double Longitude, bool Retrograde, bool Outside, string Color, string Title)
+    {
+        public double Angle { get; init; }
+        public double Scale { get; init; } = 1;
+
+        /// <summary>Without the minutes, as in a full house.</summary>
+        public bool Short { get; init; }
+        public bool InSecondRow { get; init; }
+    }
+
+    // The radii from the inside out. The planets of the comparator chart get a band of their own
+    // around those of the chart, and the cusps are written around everything.
+    private const double Centre = 0.46;
+    private const double HouseRing = 0.56;
+    private const double PlanetRim = 0.95;
+    private const double LabelRing = 0.13;
+
+    /// <summary>The room between an entry and a house line, as a share of the room between two entries.</summary>
+    private const double Margin = 0.8;
+
+    /// <summary>How much further in the second row of a full house stands.</summary>
+    private const double SecondRow = 0.185;
+
+    private double _rim => ComparatorChart is null ? PlanetRim : 1.34;
+    private double _size => _rim + LabelRing + 0.12;
+
+    private AstrologyChart? _other => ShowAspectsToOther ? ComparatorChart : null;
+    private Entry[] _entries = [];
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        var axes = Chart.HousePositions is not { } houses
+            ? []
+            : new[] { Cross.Asc, Cross.Mc }.Where(axis => _houseBeginningAt(houses.Cross[axis]) is null)
+                .Select(axis => new Entry(null, axis, houses.Cross[axis], false, false, "black", axis == Cross.Asc ? "Ascendant" : "Midheaven"));
+
+        _entries = _arrange(_planets(Chart, false).Concat(axes), PlanetRim)
+            .Concat(ComparatorChart is null ? [] : _arrange(_planets(ComparatorChart, true), _rim))
+            .ToArray();
+    }
+
+    private IEnumerable<Entry> _planets(AstrologyChart chart, bool outside) => chart.SupportedObjects.Select(planet =>
+        new Entry(planet, null, chart.PositionOf(planet).Longitude, chart.MotionOf(planet) == Motion.Retrograde && planet is not (Planets.NorthNode or Planets.SouthNode),
+            outside, outside ? "green" : "#040E23FF", _title(chart, planet)));
+
+    /// <summary>
+    /// Gives every entry its angle. It keeps its share of the house as far as its neighbours allow,
+    /// and it never leaves the house. A full house drops the minutes and alternates between two rows,
+    /// because the writing would become too small in one.
+    /// </summary>
+    private IEnumerable<Entry> _arrange(IEnumerable<Entry> entries, double rim)
+    {
+        foreach (var house in entries.GroupBy(e => _houseOf(e.Longitude)))
+        {
+            var start = _cusp(house.Key);
+            var width = AstrologyUtility.SubtractDegree(_cusp((house.Key + 1) % 12), start);
+            var sorted = house.OrderBy(e => AstrologyUtility.SubtractDegree(e.Longitude, start)).ToArray();
+
+            // The signs and minutes further in need the widest angle. The house lines take more room
+            // than a neighbour, because they run straight past all parts of an entry.
+            var full = 0.078 / (rim - 0.2) * 180 / Math.PI;
+            var scale = Math.Min(1, 30 / (full * (sorted.Length - 1 + 2 * Margin)));
+            var twoRows = scale < 0.85;
+            if (twoRows)
+            {
+                // Neighbours stand in different rows, so only every second entry needs the full gap.
+                full = 0.078 / (rim - 0.31) * 180 / Math.PI;
+                scale = Math.Min(0.8, 30 / (full * ((sorted.Length - 1) / 2.0 + 2 * Margin)));
+            }
+            var gap = full * scale / (twoRows ? 2 : 1);
+            var edge = Margin * full * scale;
+
+            // From the front and from the back every entry goes as close to its place as the others
+            // allow. Both results keep the gaps, so their mean does too.
+            var places = sorted.Select(e => 30 * AstrologyUtility.SubtractDegree(e.Longitude, start) / width).ToArray();
+            var (up, down) = (places.ToArray(), places.ToArray());
+            for (var i = 0; i < places.Length; i++)
+            {
+                up[i] = Math.Clamp(Math.Max(places[i], i == 0 ? 0 : up[i - 1] + gap), edge + i * gap, 30 - edge - (places.Length - 1 - i) * gap + 1e-9);
+                var j = places.Length - 1 - i;
+                down[j] = Math.Clamp(Math.Min(places[j], i == 0 ? 30 : down[j + 1] - gap), edge + j * gap, 30 - edge - (places.Length - 1 - j) * gap + 1e-9);
+            }
+            for (var i = 0; i < sorted.Length; i++)
+                yield return sorted[i] with { Angle = 30 * house.Key + (up[i] + down[i]) / 2, Scale = scale, Short = twoRows, InSecondRow = twoRows && i % 2 == 1 };
+        }
+    }
+
+    /// <summary>The longitude at which a house begins. Without houses the sectors are the signs, from Aries on.</summary>
+    private double _cusp(int house) => Chart.HousePositions?.HouseCusps[(Houses)(house + 1)] ?? 30 * house;
+
+    private int _houseOf(double longitude) => Chart.HousePositions is { } houses
+        ? (int)AstrologyUtility.HouseOf(longitude, houses.HouseCusps) - 1
+        : (int)(longitude / 30);
+
+    private int? _houseBeginningAt(double longitude)
+        => Enumerable.Range(0, 12).Cast<int?>().FirstOrDefault(house => Math.Abs(AstrologyUtility.AngleDifference(_cusp(house!.Value), longitude)) < 0.01);
+
+    /// <summary>The signs that begin and end within a house, spread evenly between its cusps.</summary>
+    private IEnumerable<(Zodiac Sign, double Angle)> _signsWithoutCusp(int house)
+    {
+        var first = (int)(_cusp(house) / 30);
+        var count = ((int)(_cusp((house + 1) % 12) / 30) - first + 12) % 12 - 1;
+        for (var i = 1; i <= count; i++) yield return ((Zodiac)((first + i) % 12), 30 * house + 30.0 * i / (count + 1));
+    }
+
+    /// <summary>The angles for the degrees and the minutes of a cusp on both sides of its sign.</summary>
+    private (double Degrees, double Minutes) _inReadingOrder(double angle)
+    {
+        var side = 0.083 / (_rim + LabelRing / 2) * 180 / Math.PI;
+        var (before, after) = (_point(angle - side, 1), _point(angle + side, 1));
+        var beforeIsFirst = Math.Abs(after.X - before.X) > Math.Abs(after.Y - before.Y) ? before.X < after.X : before.Y < after.Y;
+        return beforeIsFirst ? (angle - side, angle + side) : (angle + side, angle - side);
+    }
+
+    /// <summary>A point of the wheel. The first house begins on the left and the others follow counterclockwise.</summary>
+    private static (double X, double Y) _point(double angle, double radius)
+    {
+        var (sin, cos) = Math.SinCos((angle + 180) * Math.PI / 180);
+        return (radius * cos, -radius * sin);
+    }
+
+    private Task _click(Entry entry) => OnClickCallback.InvokeAsync(entry.Planet is { } planet ? planet : entry.Axis!.Value);
+
+    private Task _clickHouse(int house)
+        => Chart.HousePositions is null ? OnClickCallback.InvokeAsync((Zodiac)house) : OnClickCallback.InvokeAsync((Houses)(house + 1));
+
+    private static RenderFragment _writeAt(double angle, double radius, double size, string text, string color = "black") => _write(_point(angle, radius), size, text, color);
+}

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFramework>net11.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <RootNamespace>SharpAstrology.BlazorComponents</RootNamespace>
@@ -10,8 +10,8 @@
     <PropertyGroup>
         <PackageId>SharpAstrology.West.BlazorComponents</PackageId>
         <PackageTags>Astrology</PackageTags>
-        <Version>0.2.0</Version>
-        <PackageReleaseNotes>0.2.0: The wheel reads the zodiac of the chart. A zodiac ring is turned by the ayanamsa only when it is not the zodiac the chart stands in, so a chart built with EphCalculationMode.Sidereal is drawn correctly. Before, the constellation ring of such a chart was two ayanamsas off. The degree scale follows the inner ring. A comparator chart in another zodiac than the chart is refused with an InvalidOperationException instead of being drawn an ayanamsa off. Needs SharpAstrology.Base 0.14.0 through SharpAstrology.West 0.2.0.</PackageReleaseNotes>
+        <Version>0.3.0</Version>
+        <PackageReleaseNotes>0.3.0: Target .NET 11 and Microsoft.AspNetCore.Components.Web 11.0.0. Added WesternChart with selectable European, American, French and Huber chart styles, replaced planet ring placement with collision-avoiding SymbolPlacement and planet tooltips, and fixed SVG symbol placement in Firefox.</PackageReleaseNotes>
         <Authors>Christian Reizner</Authors>
         <IsPackable>true</IsPackable>
         <Description>
@@ -33,11 +33,11 @@
 
     <PropertyGroup>
         <SharpAstrologyWestVersion>[0.2.0,)</SharpAstrologyWestVersion>
-        <SharpAstrologySymbolsBlazorComponentsVersion>[0.1.0,)</SharpAstrologySymbolsBlazorComponentsVersion>
+        <SharpAstrologySymbolsBlazorComponentsVersion>[0.2.0,)</SharpAstrologySymbolsBlazorComponentsVersion>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="[8.0.0,)"/>
+        <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.0"/>
     </ItemGroup>
 
     <ItemGroup Condition="Exists('..\SharpAstrology.West\SharpAstrology.West.csproj')">
@@ -57,9 +57,6 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Compile Update="WesternAstrologyChart.razor.calculateObjectsDisplayPosition.cs">
-        <DependentUpon>WesternAstrologyChart.razor</DependentUpon>
-      </Compile>
       <Compile Update="WesternAstrologyChart.razor.helperMethods.cs">
         <DependentUpon>WesternAstrologyChart.razor</DependentUpon>
       </Compile>

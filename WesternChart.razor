@@ -1,0 +1,57 @@
+@inherits WesternChartBase
+
+@* Draws a western chart in the way Type asks for. *@
+<DynamicComponent Type="_component" Parameters="_parameters" />
+
+@code {
+    private Type _component = typeof(WesternAstrologyChart);
+    private Dictionary<string, object> _parameters = new();
+
+    /// <summary>How the chart is drawn. The other parameters mean the same for every type.</summary>
+    [Parameter] public WesternChartTypes Type { get; set; } = WesternChartTypes.European;
+
+    /// <summary>
+    /// What the inner ring shows. Only <see cref="WesternChartTypes.European"/> has such rings. It
+    /// draws a comparator chart in the ring that is set to it, the other types draw it whenever there
+    /// is one.
+    /// </summary>
+    [Parameter] public WesternChartWheelOptions ShowOnInnerWheel { get; set; } = WesternChartWheelOptions.Signs;
+
+    /// <summary>What the outer ring shows. See <see cref="ShowOnInnerWheel"/>.</summary>
+    [Parameter] public WesternChartWheelOptions ShowOnOuterWheel { get; set; } = WesternChartWheelOptions.None;
+
+    protected override void OnParametersSet()
+    {
+        // The drawn component checks the charts and calculates the aspects itself.
+        _parameters = new()
+        {
+            [nameof(Width)] = Width,
+            [nameof(IncludeAspects)] = IncludeAspects,
+            [nameof(OnClickCallback)] = OnClickCallback,
+            [nameof(Orbits)] = Orbits,
+            [nameof(Chart)] = Chart,
+            [nameof(ComparatorChart)] = ComparatorChart!,
+            [nameof(ShowAspectsToOther)] = ShowAspectsToOther
+        };
+
+        switch (Type)
+        {
+            case WesternChartTypes.European:
+                _component = typeof(WesternAstrologyChart);
+                _parameters[nameof(ShowOnInnerWheel)] = ShowOnInnerWheel;
+                _parameters[nameof(ShowOnOuterWheel)] = ShowOnOuterWheel;
+                break;
+            case WesternChartTypes.American:
+                _component = typeof(WesternAmericanChart);
+                break;
+            case WesternChartTypes.French:
+                _component = typeof(WesternFrenchChart);
+                break;
+            case WesternChartTypes.Huber:
+                _component = typeof(WesternHuberChart);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(Type), Type, "There is no chart of this type.");
+        }
+    }
+}

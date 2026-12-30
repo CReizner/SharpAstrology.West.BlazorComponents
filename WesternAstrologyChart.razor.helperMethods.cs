@@ -1,4 +1,3 @@
-using System.Globalization;
 using SharpAstrology.Enums;
 using SharpAstrology.Exceptions;
 
@@ -6,8 +5,6 @@ namespace SharpAstrology.BlazorComponents;
 
 public partial class WesternAstrologyChart
 {
-    private string S(double value) => value.ToString(CultureInfo.InvariantCulture);
-
     private double _ringRotation(WesternChartWheelOptions ring)
     {
         var chartInConstellations = Chart.CalculationMode == EphCalculationMode.Sidereal;
