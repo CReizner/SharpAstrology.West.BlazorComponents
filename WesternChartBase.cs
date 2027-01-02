@@ -148,8 +148,8 @@ public abstract class WesternChartBase : ComponentBase
     private protected string _title(AstrologyChart chart, Planets planet)
         => _title($"{planet}", chart.PositionOf(planet).Longitude, chart.MotionOf(planet) == Motion.Retrograde ? " R" : "");
 
-    /// <summary>The same for an axis of the comparator chart. The house is one of <see cref="Chart"/>, as for its planets.</summary>
-    private protected string _title(Cross axis) => _title(axis.ToName(), ComparatorChart!.HousePositions!.Cross[axis], "");
+    /// <summary>The same for an axis. The house is one of <see cref="Chart"/>, as for the planets.</summary>
+    private protected string _title(AstrologyChart chart, Cross axis) => _title(axis.ToName(), chart.HousePositions!.Cross[axis], "");
 
     private string _title(string name, double longitude, string retrograde)
     {
@@ -243,7 +243,7 @@ public abstract class WesternChartBase : ComponentBase
         builder.AddAttribute(2, "data-planet", _key(axis, true));
         builder.AddAttribute(3, "stroke", color);
         builder.OpenElement(4, "title");
-        builder.AddContent(5, _title(axis));
+        builder.AddContent(5, _title(ComparatorChart!, axis));
         builder.CloseElement();
         builder.AddContent(6, _write(name, 0.055, _shortName(axis), color));
         foreach (var (from, to) in marks)

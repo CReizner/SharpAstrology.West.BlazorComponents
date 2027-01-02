@@ -31,7 +31,7 @@ internal static class SymbolPlacement
     private static readonly Dictionary<Planets, (double X, double Y, double R)[]> Outlines = new()
     {
         [Planets.Sun] = [(0, 0, 0.51)],
-        [Planets.Moon] = [(-0.01, 0, 0.46)],
+        [Planets.Moon] = [(-0.08, 0, 0.46)],
         [Planets.Mercury] = [(0, 0.38, 0.24), (-0.01, 0, 0.24), (0.21, -0.26, 0.25), (-0.2, -0.28, 0.23)],
         [Planets.Venus] = [(-0.07, -0.3, 0.24), (-0.14, 0.09, 0.23), (0.1, -0.23, 0.24), (0.11, 0.33, 0.25)],
         [Planets.Mars] = [(-0.25, -0.01, 0.29), (0.26, -0.26, 0.35), (0.01, 0.2, 0.29), (-0.27, 0.31, 0.29)],

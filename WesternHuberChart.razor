@@ -14,7 +14,7 @@
 
     <!-- region Zodiac -->
     <g data-ring="Signs" transform=@($"rotate({S(_zero)})")>
-        <_zodiacWheel SignColor="_signColor" RelativeInnerRadius="ZodiacInside" RelativeOuterRadius="ZodiacOutside" OnClickCallback="sign => OnClickCallback.InvokeAsync(sign)" />
+        <_zodiacWheel SignColor="_signColor" Rotation="_zero" RelativeInnerRadius="ZodiacInside" RelativeOuterRadius="ZodiacOutside" OnClickCallback="sign => OnClickCallback.InvokeAsync(sign)" />
     </g>
     @for (var degree = 0; degree < 360; degree++)
     {

@@ -18,11 +18,10 @@
                  A @_inner @_inner 0 0 1 @_inner 0
                  Z" class="arc" fill="transparent" fill-opacity="0.4"/>
         <!-- Sign Symbol -->
-        <g transform="translate(-@a -@a)
-                      rotate(75  @a @a)
-                      translate(0 -@S(RelativeInnerRadius + _signWidth / 2 + 0.03))
-                      scale(@S(_signWidth))">
-            <ZodiacSymbol Width="1" Height="1" Sign="@sign" Color="@SignColor(sign)"/>
+        <g transform="rotate(-15) translate(@S((RelativeInnerRadius + RelativeOuterRadius) / 2) 0)
+                      rotate(@S(15 + 30 * (int)sign - Rotation))
+                      scale(@S(_signWidth)) translate(-0.5 -0.5)">
+            <ZodiacSymbol Width="1" Height="1" Sign="@sign" Color="@SignColor(sign)" StrokeWidth="0.08"/>
         </g>
     </g>
 }
@@ -40,8 +39,10 @@
     // so this is calculated on read and not in a setter.
     private string _inner => S(RelativeInnerRadius);
     private string _outer => S(RelativeOuterRadius);
-    private double _signWidth => RelativeOuterRadius - RelativeInnerRadius - 0.06;
-    private string a => S(_signWidth / 2);
+    private double _signWidth => RelativeOuterRadius - RelativeInnerRadius - 0.08;
+
+    /// <summary>The degrees the caller turns the whole wheel by. The symbols are turned back and stand upright.</summary>
+    [EditorRequired][Parameter] public double Rotation { get; set; }
 
     [Parameter] public EventCallback<Zodiac> OnClickCallback { get; set; }
     [Parameter] public string HoverColor { get; set; } = "yellow";

@@ -73,13 +73,13 @@
     }
     @if (Chart.HousePositions is { } houses)
     {
-        @foreach (var (axis, name) in new[] { (Cross.Asc, "ASC"), (Cross.Mc, "MC"), (Cross.Dc, "DC"), (Cross.Ic, "IC") })
+        @foreach (var axis in Axes)
         {
             // In most house systems the axes are cusps. Otherwise they stand among the planets.
             if (_houseBeginningAt(houses.Cross[axis]) is not { } house) continue;
             var label = _point(30 * house, _rim + LabelRing + 0.055);
             <g class="cross" data-planet="@_key(axis, false)" @onclick="() => OnClickCallback.InvokeAsync(axis)">
-                <text x="@S(label.X)" y="@S(label.Y + 0.016)" style="@_text(0.046, "black")">@name</text>
+                <text x="@S(label.X)" y="@S(label.Y + 0.016)" style="@_text(0.046, "black")">@_shortName(axis)</text>
             </g>
         }
     }
@@ -175,7 +175,7 @@
 
         var otherAxes = ComparatorChart?.HousePositions is not { } others
             ? []
-            : Axes.Select(axis => new Entry(null, axis, others.Cross[axis], false, true, _planetColor(true), _title(axis)));
+            : Axes.Select(axis => new Entry(null, axis, others.Cross[axis], false, true, _planetColor(true), _title(ComparatorChart, axis)));
 
         _entries = _arrange(_planets(Chart, false).Concat(axes), PlanetRim)
             .Concat(ComparatorChart is null ? [] : _arrange(_planets(ComparatorChart, true).Concat(otherAxes), _rim))

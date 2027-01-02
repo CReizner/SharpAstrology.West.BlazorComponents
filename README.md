@@ -184,6 +184,7 @@ In the house and in the sign they stand in. The ticks on the scale mark the exac
 moves away from its tick when it would otherwise cover another symbol or a house line. It leaves its
 sign, and in the last resort its house, only when there is no room for all symbols. Point at a planet
 to see its degree, sign and house. Its own aspects stay visible meanwhile, and all others fade.
+The axes of a `European` wheel tell theirs in the same way.
 
 ## Which zodiac does the wheel use?
 Both, and the chart decides which one needs no turning. The planets always follow the

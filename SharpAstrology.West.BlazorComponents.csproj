@@ -10,8 +10,8 @@
     <PropertyGroup>
         <PackageId>SharpAstrology.West.BlazorComponents</PackageId>
         <PackageTags>Astrology</PackageTags>
-        <Version>0.3.0</Version>
-        <PackageReleaseNotes>0.3.0: Target .NET 11 and Microsoft.AspNetCore.Components.Web 11.0.0. Added WesternChart with selectable European, American, French and Huber chart styles, replaced planet ring placement with collision-avoiding SymbolPlacement, planet tooltips and planet-hover aspect highlighting, and fixed SVG symbol placement in Firefox. StyleOptions sets the colors, among them those of the planets of both charts. The planets of the comparator chart are drawn in #ff4081 by default instead of green. OnComparatorPlanetClick tells their clicks apart from those of the chart.</PackageReleaseNotes>
+        <Version>0.4.0</Version>
+        <PackageReleaseNotes>0.4.0: The European chart has finer lines, pointed arrows at AC and MC, readable names of the axes and a wider ring for the comparator chart. Pointing at one of its axes shows the degree, sign and house. The signs stand upright in the European, French and Huber charts, and every chart calls the ascendant AC instead of ASC. Requires SharpAstrology.Symbols.BlazorComponents 0.3.0 for the new moon.</PackageReleaseNotes>
         <Authors>Christian Reizner</Authors>
         <IsPackable>true</IsPackable>
         <Description>
@@ -33,7 +33,7 @@
 
     <PropertyGroup>
         <SharpAstrologyWestVersion>[0.3.0,)</SharpAstrologyWestVersion>
-        <SharpAstrologySymbolsBlazorComponentsVersion>[0.2.0,)</SharpAstrologySymbolsBlazorComponentsVersion>
+        <SharpAstrologySymbolsBlazorComponentsVersion>[0.3.0,)</SharpAstrologySymbolsBlazorComponentsVersion>
     </PropertyGroup>
 
     <ItemGroup>

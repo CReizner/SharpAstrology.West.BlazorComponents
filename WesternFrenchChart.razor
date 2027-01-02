@@ -37,7 +37,7 @@
 
     <!-- region Zodiac -->
     <g data-ring="Signs" transform=@($"rotate({S(_zero)})")>
-        <_zodiacWheel SignColor="_signColor" RelativeInnerRadius="ZodiacInside" RelativeOuterRadius="ZodiacOutside" OnClickCallback="sign => OnClickCallback.InvokeAsync(sign)" />
+        <_zodiacWheel SignColor="_signColor" Rotation="_zero" RelativeInnerRadius="ZodiacInside" RelativeOuterRadius="ZodiacOutside" OnClickCallback="sign => OnClickCallback.InvokeAsync(sign)" />
     </g>
     @for (var degree = 0; degree < 360; degree++)
     {
@@ -93,13 +93,13 @@
     <!-- region Axes -->
     @if (Chart.HousePositions is { } positions)
     {
-        @foreach (var (axis, name) in new[] { (Cross.Asc, "ASC"), (Cross.Mc, "MC"), (Cross.Dc, "DC"), (Cross.Ic, "IC") })
+        @foreach (var axis in Axes)
         {
             var longitude = positions.Cross[axis];
             var (from, to) = (_point(longitude, _rim), _point(longitude, _rim + 0.03));
             <g class="cross" data-planet="@_key(axis, false)" @onclick="() => OnClickCallback.InvokeAsync(axis)">
                 <line x1="@S(from.X)" y1="@S(from.Y)" x2="@S(to.X)" y2="@S(to.Y)" stroke-width="0.014" />
-                @_write(_point(longitude, _rim + 0.075), 0.046, name)
+                @_write(_point(longitude, _rim + 0.075), 0.046, _shortName(axis))
             </g>
         }
     }

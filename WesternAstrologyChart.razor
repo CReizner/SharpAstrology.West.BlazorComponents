@@ -7,14 +7,14 @@
 
 <_chartStyles />
 
-<svg width="@Width" viewBox="@_viewBox" stroke-width="0.01" stroke="@StrokeColor" class="sharp-astrology-chart" style="@_hoverColors">
+<svg width="@Width" viewBox="@_viewBox" stroke-width="0.006" stroke="@StrokeColor" class="sharp-astrology-chart" style="@_hoverColors">
 <!-- region Inner Wheel -->
 @switch (ShowOnInnerWheel)
 {
     case WesternChartWheelOptions.Signs:
     case WesternChartWheelOptions.Constellations:
         <g data-ring="@ShowOnInnerWheel" transform=@($"rotate({S(_ringRotation(ShowOnInnerWheel))})")>
-            <_zodiacWheel SignColor="_signColor" RelativeOuterRadius="1.05" RelativeInnerRadius="0.85"
+            <_zodiacWheel SignColor="_signColor" Rotation="_ringRotation(ShowOnInnerWheel)" RelativeOuterRadius="_middle" RelativeInnerRadius="0.85"
                           OnClickCallback="(zodiac)=>OnClickCallback.InvokeAsync(zodiac)" />
         </g>
         break;
@@ -27,7 +27,7 @@
     case WesternChartWheelOptions.Signs:
     case WesternChartWheelOptions.Constellations:
         <g data-ring="@ShowOnOuterWheel" transform=@($"rotate({S(_ringRotation(ShowOnOuterWheel))})")>
-            <_zodiacWheel SignColor="_signColor" RelativeOuterRadius="1.25" RelativeInnerRadius="1.05"
+            <_zodiacWheel SignColor="_signColor" Rotation="_ringRotation(ShowOnOuterWheel)" RelativeOuterRadius="_rim" RelativeInnerRadius="_middle"
                           OnClickCallback="(zodiac)=>OnClickCallback.InvokeAsync(zodiac)" />
         </g>
         break;
@@ -40,8 +40,8 @@
 }
 @for (var deg = 0; deg < 360; deg++)
 {
-    <line x1="0.85" y1="0" x2=@(deg % 10 == 0 ? "0.82" : "0.83") y2="0"
-          stroke-width=@(deg % 10 == 0 ? "0.008" : "0.005") transform=@($"rotate({S(scale - deg)})")/>
+    <line x1="0.85" y1="0" x2=@(deg % 10 == 0 ? "0.82" : deg % 5 == 0 ? "0.828" : "0.836") y2="0"
+          stroke-width=@(deg % 10 == 0 ? "0.005" : "0.003") transform=@($"rotate({S(scale - deg)})")/>
 }
 <!-- endregion -->
     
@@ -55,7 +55,7 @@
         <g transform=@($"rotate({_getOffset(i + 1)})") class="house" @onclick="() => OnClickCallback.InvokeAsync((Houses)(i + 1))">
             @if (i % 3 == 0)
             {
-                <line x1="0.85" y1="0" x2="0.6" y2="0" />
+                <line x1="0.85" y1="0" x2="0.6" y2="0" stroke-width="0.008" />
             }
             <path d="M 0.85 0
                  A 0.85 0.85 0 0 0 @(_getPointAsString(angle, 0.85))
@@ -67,43 +67,34 @@
 
             @if (ShowOnOuterWheel == WesternChartWheelOptions.Comparator)
             {
-                <path d="M 1.25 0
-                     A 1.25 1.25 0 0 0 @(_getPointAsString(angle, 1.25))
-                     L @_getPointAsString(angle, 1.05)
-                     A 1.05 1.05 0 0 1 1.05 0
+                <path d="M @S(_rim) 0
+                     A @S(_rim) @S(_rim) 0 0 0 @(_getPointAsString(angle, _rim))
+                     L @_getPointAsString(angle, _middle)
+                     A @S(_middle) @S(_middle) 0 0 1 @S(_middle) 0
                      Z"
                       fill="transparent" fill-opacity="0.4" stroke-width="0.005" stroke-opacity="0.4"/>
                 @if (i % 3 == 0)
                 {
-                    <line x1="1.25" y1="0" x2="1.05" y2="0" />
+                    <line x1="@S(_rim)" y1="0" x2="@S(_middle)" y2="0" stroke-width="0.008" />
                 }
             }
              @if (ShowOnInnerWheel == WesternChartWheelOptions.Comparator)
              {
-                 <path d="M 1.05 0
-                      A 1.05 1.05 0 0 0 @(_getPointAsString(angle, 1.05))
+                 <path d="M @S(_middle) 0
+                      A @S(_middle) @S(_middle) 0 0 0 @(_getPointAsString(angle, _middle))
                       L @_getPointAsString(angle, 0.85)
                       A 0.85 0.85 0 0 1 0.85 0
                       Z"
                        fill="transparent" fill-opacity="0.4" stroke-width="0.005" stroke-opacity="0.4"/>
                  @if (i % 3 == 0)
                  {
-                     <line x1="1.05" y1="0" x2="0.85" y2="0" />
+                     <line x1="@S(_middle)" y1="0" x2="0.85" y2="0" stroke-width="0.008" />
                  }
              }
         </g>
 
         <!-- House Number -->
-        var houseNumberPosition = _getPoint(Chart.HousePositions.HouseCusps[(Houses) (i + 1)], 0.63);
-        <g transform="rotate(-3)">
-            <_placed X="houseNumberPosition.x" Y="houseNumberPosition.y" Size="0.05">
-                <svg width="1" height="1" viewBox="0 0 1 1" fill="none" stroke-width="0.05">
-                    <text x="0.5" y="1" style="pointer-events: none; font-size: 4.5%; letter-spacing: initial; text-anchor: middle; fill: @StrokeColor;">
-                        @(i+1)
-                    </text>
-                </svg>
-            </_placed>
-        </g>
+        <g style="pointer-events: none">@_write(_getPoint(Chart.HousePositions.HouseCusps[(Houses) (i + 1)] + 3, 0.63), 0.045, $"{i + 1}", "gray")</g>
         
     }   
 }
@@ -123,7 +114,7 @@ else
              A 0.85 0.85 0 1 0 0.85 0
              Z"
           fill="transparent" fill-opacity="0.4" stroke="transparent"/>
-    <circle cx="0" cy="0" fill="transparent" r="0.6" />
+    <circle cx="0" cy="0" fill="transparent" r="0.6" stroke-width="0.005" stroke-opacity="0.4" />
 }
 <!-- endregion -->
     
@@ -165,42 +156,34 @@ else
 <!-- region Cross -->
 @if (Chart.HousePositions is not null)
 {
-    <g letter-spacing="initial" font-size="0.16%">
+    <g stroke-width="0.008">
         <!-- Ascendant -->
         <g @onclick="@(()=>OnClickCallback.InvokeAsync(Cross.Asc))" class="cross" data-planet="@_key(Cross.Asc, false)" fill="transparent">
-            <text x="@(_outer ? "-1.31" : "-1.11")" y="-0.02" stroke-width="0.002" cursor="default">
-                ASC
-            </text>
-            <line x1="@(_outer ? "-1.35" : "-1.15")" y1="0" x2="@(_outer ? "-1.25" : "-1.05")" y2="0"/>
-            <line x1="@(_outer ? "-1.35" : "-1.15")" y1="0" x2="@(_outer ? "-1.32" : "-1.12")" y2="-0.03"/>
-            <line x1="@(_outer ? "-1.35" : "-1.15")" y1="0" x2="@(_outer ? "-1.32" : "-1.12")" y2="0.03"/>
+            <title>@_title(Chart, Cross.Asc)</title>
+            @_axisName(Cross.Asc)
+            <path d="@_arrow(-1)"/>
         </g>
 
         <g @onclick="@(()=>OnClickCallback.InvokeAsync(Cross.Dc))" class="cross" fill="transparent">
         <!-- Descendant -->
-            <text x="@(_outer ? "1.27" : "1.07")" y="-0.02" stroke-width="0.002" cursor="default">
-                DC
-            </text>
-            <line x1="@(_outer ? "1.35" : "1.15")" y1="0" x2="@(_outer ? "1.25" : "1.05")" y2="0"/>
+            <title>@_title(Chart, Cross.Dc)</title>
+            @_axisName(Cross.Dc)
+            <line x1="@S(_rim + 0.1)" y1="0" x2="@S(_rim)" y2="0"/>
         </g>
 
-        <g transform=@($"rotate({S(_zero - Chart.HousePositions.Cross[Cross.Mc])})") fill="transparent">
+        <g fill="transparent">
             <!-- MC -->
             <g @onclick="@(()=>OnClickCallback.InvokeAsync(Cross.Mc))" class="cross" data-planet="@_key(Cross.Mc, false)">
-                <text x="@(_outer ? "1.27" : "1.07")" y="-0.02" stroke-width="0.002" cursor="default">
-                    MC
-                </text>
-                <line x1="@(_outer ? "1.35" : "1.15")" y1="0" x2="@(_outer ? "1.25" : "1.05")" y2="0"/>
-                <line x1="@(_outer ? "1.35" : "1.15")" y1="0" x2="@(_outer ? "1.32" : "1.12")" y2="-0.03"/>
-                <line x1="@(_outer ? "1.35" : "1.15")" y1="0" x2="@(_outer ? "1.32" : "1.12")" y2="0.03"/>
+                <title>@_title(Chart, Cross.Mc)</title>
+                @_axisName(Cross.Mc)
+                <path d="@_arrow(1)" transform="@_turnToMc"/>
             </g>
 
             <!-- IC -->
             <g @onclick="@(()=>OnClickCallback.InvokeAsync(Cross.Ic))" class="cross" fill="transparent">
-                <text x="@(_outer ? "-1.31" : "-1.11")" y="-0.02" stroke-width="0.002" cursor="default">
-                    IC
-                </text>
-                <line x1="@(_outer ? "-1.35" : "-1.15")" y1="0" x2="@(_outer ? "-1.25" : "-1.05")" y2="0"/>
+                <title>@_title(Chart, Cross.Ic)</title>
+                @_axisName(Cross.Ic)
+                <line x1="@S(-_rim - 0.1)" y1="0" x2="@S(-_rim)" y2="0" transform="@_turnToMc"/>
             </g>
         </g>
 
@@ -222,8 +205,33 @@ else
 
 @code{
 
+    /// <summary>
+    /// The arrow of an axis, pointing away from the wheel along the x axis. Both sides of the head are one
+    /// line, so they meet in a point. The shaft ends just below it and does not blunt the point.
+    /// </summary>
+    private string _arrow(int side)
+    {
+        string X(double distance) => S(side * (_rim + distance));
+        return $"M {X(0)} 0 H {X(0.098)} M {X(0.065)} -0.02 L {X(0.1)} 0 L {X(0.065)} 0.02";
+    }
+
+    private string _turnToMc => $"rotate({S(_zero - Chart.HousePositions!.Cross[Cross.Mc])})";
+
+    /// <summary>Writes the name of an axis upright beside its line, on the side of the sign that comes before it.</summary>
+    private RenderFragment _axisName(Cross axis)
+    {
+        var radius = _rim + 0.06;
+        var longitude = Chart.HousePositions!.Cross[axis];
+        // Letters are wider than tall, so a steep line needs more distance than a flat one.
+        var distance = 0.045 + 0.02 * Math.Abs(Math.Sin((longitude - _zero) * Math.PI / 180));
+        return _write(_getPoint(longitude + (axis is Cross.Asc or Cross.Ic ? -1 : 1) * distance / radius * 180 / Math.PI, radius), 0.046, _shortName(axis));
+    }
+
     private double _zero;
-    private bool _outer;
+
+    /// <summary>The outer edge of the inner ring, and the one of the whole wheel. The inner ring begins at 0.85.</summary>
+    private double _middle, _rim;
+
     private string _viewBox = "-1.2 -1.2 2.4 2.4";
     private Dictionary<Enum, (double Degree, double Radius)> _placement = new();
     private Dictionary<Enum, (double Degree, double Radius)> _innerWheelPlacement = new();
@@ -265,15 +273,23 @@ else
         // The border between two signs lies where the drawn zodiac has it, not where the chart has it.
         var signStart = _zero - _scaleRotation();
         _placement = SymbolPlacement.Place(Chart, Chart.HousePositions, _zero, signStart, 0.75, 0.65, 0.63);
-        _innerWheelPlacement = _placeOther(WesternChartWheelOptions.Comparator == ShowOnInnerWheel, 0.9);
-        _outerWheelPlacement = _placeOther(WesternChartWheelOptions.Comparator == ShowOnOuterWheel, 1.1);
 
-        Dictionary<Enum, (double, double)> _placeOther(bool shown, double track) => shown && ComparatorChart is not null
-            ? SymbolPlacement.Place(ComparatorChart, Chart.HousePositions, _zero, signStart, track, track + 0.1, withAxes: true)
-            : new();
+        // Planets stand on two tracks, 0.1 apart. The R of a retrograde one reaches 0.07 from the middle of
+        // its symbol, so their ring is wider than one of signs.
+        const double reach = 0.07;
+        static double _width(WesternChartWheelOptions ring) => ring == WesternChartWheelOptions.Comparator ? 0.1 + 2 * reach : 0.2;
+        _middle = 0.85 + _width(ShowOnInnerWheel);
+        _rim = ShowOnOuterWheel == WesternChartWheelOptions.None ? _middle : _middle + _width(ShowOnOuterWheel);
+        _innerWheelPlacement = _placeOther(ShowOnInnerWheel, 0.85 + reach);
+        _outerWheelPlacement = _placeOther(ShowOnOuterWheel, _middle + reach);
 
-        _outer = ShowOnOuterWheel != WesternChartWheelOptions.None;
-        _viewBox = _outer ? "-1.4 -1.4 2.8 2.8" : "-1.2 -1.2 2.4 2.4";
+        Dictionary<Enum, (double, double)> _placeOther(WesternChartWheelOptions ring, double track)
+            => ring == WesternChartWheelOptions.Comparator && ComparatorChart is not null
+                ? SymbolPlacement.Place(ComparatorChart, Chart.HousePositions, _zero, signStart, track, track + 0.1, withAxes: true)
+                : new();
+
+        var edge = _rim + 0.15;
+        _viewBox = $"{S(-edge)} {S(-edge)} {S(2 * edge)} {S(2 * edge)}";
     }
 
 }
